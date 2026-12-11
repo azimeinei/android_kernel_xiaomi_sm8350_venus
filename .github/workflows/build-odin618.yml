@@ -42,6 +42,11 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           # experimental build: vendor zram/anno code has unused functions under odin config
           ./scripts/config --file out/.config --disable CONFIG_WERROR
+          # vendor dwc3 patches (trace_dwc3_set_prtcap / EOPF) live in dwc3-msm layer
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_MSM
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_OF_SIMPLE
+          ./scripts/config --file out/.config --enable CONFIG_TRACEPOINTS
           make O=out olddefconfig
           # sanity check
           grep CONFIG_ARCH_QCOM out/.config
