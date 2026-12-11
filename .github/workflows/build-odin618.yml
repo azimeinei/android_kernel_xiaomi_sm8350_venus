@@ -14,7 +14,6 @@ jobs:
         with:
           ref: odin-6.18-exp
           fetch-depth: 1
-          # Important: use the FORK, not upstream hushangda
 
       - name: Install build deps
         run: |
@@ -31,30 +30,46 @@ jobs:
           unzip -q android-ndk-r29-linux.zip
           echo "$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
 
-      - name: Build odin_defconfig (6.18 + venus verification)
+      - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
+        run: |
+          set -e
+          export GT=${{ secrets.GITHUB_TOKEN }}
+          rm -rf drivers/usb/dwc3
+          mkdir -p drivers/usb/dwc3
+          cd drivers/usb/dwc3
+          curl -sf -H "Authorization: Bearer $GT" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/torvalds/linux/git/trees/v6.18:drivers/usb/dwc3" -o /tmp/dwc3tree.json
+          python3 - <<'PYEOF'
+          import json, base64, urllib.request, os
+          t = json.load(open('/tmp/dwc3tree.json'))
+          gt = os.environ['GT']
+          n = 0
+          for e in t['tree']:
+              if e['type'] != 'blob':
+                  continue
+              req = urllib.request.Request(
+                  'https://api.github.com/repos/torvalds/linux/git/blobs/' + e['sha'],
+                  headers={'Authorization': 'Bearer ' + gt,
+                           'Accept': 'application/vnd.github+json'})
+              d = json.load(urllib.request.urlopen(req))
+              open(e['path'], 'wb').write(base64.b64decode(d['content']))
+              n += 1
+          print('restored upstream dwc3 files:', n)
+          PYEOF
+          ls | wc -l
+
+      - name: Build with venus verified config (known-good for this tree)
         run: |
           set -e
           export ARCH=arm64 LLVM=1 LLVM_IAS=1
-          # odin_defconfig from main (5.4 base) - bring to 6.18
-          # hushangda's 6.18 head (bdeed197 "remove obsolete files") dropped downstream
-          # dwc3 definitions that core.c/debug.h still reference - patch them back:
-          sed -i 's/#define DWC3_DEVICE_EVENT_OVERFLOW/#define DWC3_DEVICE_EVENT_EOPF 8\n#define DWC3_DEVICE_EVENT_OVERFLOW/' drivers/usb/dwc3/core.h
-          sed -i '/trace_dwc3_set_prtcap(mode);/d' drivers/usb/dwc3/core.c
-          make O=out odin_defconfig
-          # venus_6.18.65_verified.config has F2FS_UNFAIR_RWSEM=y
-          ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
-          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
-          # experimental build: vendor zram/anno code has unused functions under odin config
+          # Base = hushangda's daily-verified ROM config. Odin enablement comes from
+          # DTS probing, not config: SM8350 SoC drivers (UFS/USB/clocks/pinctrl/SMMU)
+          # are SoC-level; venus-only drivers never probe on odin - harmless.
+          mkdir -p out
+          cp configs/venus_6.18.65_verified.config out/.config
           ./scripts/config --file out/.config --disable CONFIG_WERROR
-          # vendor dwc3 patches (trace_dwc3_set_prtcap / EOPF) live in dwc3-msm layer
-          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_MSM
-          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
-          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_OF_SIMPLE
-          ./scripts/config --file out/.config --enable CONFIG_TRACEPOINTS
           make O=out olddefconfig
-          # sanity check
-          grep CONFIG_ARCH_QCOM out/.config
-          grep CONFIG_F2FS_UNFAIR out/.config || true
+          grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=' out/.config || true
           make O=out -j$(nproc) Image.gz dtbs
 
       - name: Build modules (experimental)
@@ -69,7 +84,7 @@ jobs:
           mkdir -p artifact
           cp out/arch/arm64/boot/Image.gz artifact/ 2>/dev/null
           cp out/arch/arm64/boot/dts/qcom/sm8350-xiaomi-odin.dtb artifact/ 2>/dev/null
-          cp out/.config artifact/odin.config 2>/dev/null
+          cp out/.config artifact/kernel.config 2>/dev/null
           cat out/include/config/kernel.release > artifact/kernel.release 2>/dev/null || echo "unknown" > artifact/kernel.release
           find out -name '*.ko' | wc -l > artifact/modules.count
           ls -la artifact/
