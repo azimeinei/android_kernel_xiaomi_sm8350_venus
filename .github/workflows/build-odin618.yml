@@ -85,7 +85,7 @@ jobs:
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=' out/.config || true
           # single DTB target: other qcom boards' dts may not survive the mainline dtsi bump
           make O=out qcom/sm8350-xiaomi-odin.dtb
-          make O=out -j$(nproc) Image.gz
+          make O=out -j$(nproc) Image
 
       - name: Build modules (experimental)
         run: |
@@ -97,7 +97,7 @@ jobs:
         run: |
           set +e
           mkdir -p artifact
-          cp out/arch/arm64/boot/Image.gz artifact/ 2>/dev/null
+          cp out/arch/arm64/boot/Image artifact/ 2>/dev/null
           cp out/arch/arm64/boot/dts/qcom/sm8350-xiaomi-odin.dtb artifact/ 2>/dev/null
           cp out/.config artifact/kernel.config 2>/dev/null
           cat out/include/config/kernel.release > artifact/kernel.release 2>/dev/null || echo "unknown" > artifact/kernel.release
