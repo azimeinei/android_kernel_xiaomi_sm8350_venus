@@ -33,30 +33,37 @@ jobs:
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
           set -e
-          export GT=${{ secrets.GITHUB_TOKEN }}
           rm -rf drivers/usb/dwc3
           mkdir -p drivers/usb/dwc3
           cd drivers/usb/dwc3
-          curl -sf -H "Authorization: Bearer $GT" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/torvalds/linux/git/trees/v6.18:drivers/usb/dwc3" -o /tmp/dwc3tree.json
-          python3 - <<'PYEOF'
-          import json, base64, urllib.request, os
-          t = json.load(open('/tmp/dwc3tree.json'))
-          gt = os.environ['GT']
-          n = 0
-          for e in t['tree']:
-              if e['type'] != 'blob':
-                  continue
-              req = urllib.request.Request(
-                  'https://api.github.com/repos/torvalds/linux/git/blobs/' + e['sha'],
-                  headers={'Authorization': 'Bearer ' + gt,
-                           'Accept': 'application/vnd.github+json'})
-              d = json.load(urllib.request.urlopen(req))
-              open(e['path'], 'wb').write(base64.b64decode(d['content']))
-              n += 1
-          print('restored upstream dwc3 files:', n)
-          PYEOF
+          FILES=$(curl -sf "https://api.github.com/repos/torvalds/linux/contents/drivers/usb/dwc3?ref=v6.18" | python3 -c "import json,sys; [print(e['path'].split('/')[-1]) for e in json.load(sys.stdin) if e['type']=='file']")
+          for f in $FILES; do
+            curl -sf "https://raw.githubusercontent.com/torvalds/linux/v6.18/drivers/usb/dwc3/$f" -o "$f"
+          done
           ls | wc -l
+
+      - name: Fetch mainline qcom dtsi (odin DTS targets 6.19-era master labels)
+        run: |
+          set -e
+          BASE="https://raw.githubusercontent.com/torvalds/linux/master"
+          for f in \
+            arch/arm64/boot/dts/qcom/sm8350.dtsi \
+            arch/arm64/boot/dts/qcom/pm8350.dtsi \
+            arch/arm64/boot/dts/qcom/pm8350b.dtsi \
+            arch/arm64/boot/dts/qcom/pm8350c.dtsi \
+            arch/arm64/boot/dts/qcom/pmk8350.dtsi \
+            arch/arm64/boot/dts/qcom/pmr735a.dtsi \
+            include/dt-bindings/firmware/qcom,scm.h \
+            include/dt-bindings/iio/qcom,spmi-adc7-pm8350.h \
+            include/dt-bindings/iio/qcom,spmi-adc7-pm8350b.h \
+            include/dt-bindings/iio/qcom,spmi-adc7-pmk8350.h \
+            include/dt-bindings/iio/qcom,spmi-adc7-pmr735a.h \
+            include/dt-bindings/pinctrl/qcom,pmic-gpio.h \
+            include/dt-bindings/regulator/qcom,rpmh-regulator.h \
+            include/dt-bindings/leds/common.h ; do
+            curl -sf "$BASE/$f" -o "$f"
+            echo "fetched $f ($(wc -c < "$f") bytes)"
+          done
 
       - name: Build with venus verified config (known-good for this tree)
         run: |
@@ -70,7 +77,9 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_WERROR
           make O=out olddefconfig
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=' out/.config || true
-          make O=out -j$(nproc) Image.gz dtbs
+          # single DTB target: other qcom boards' dts may not survive the mainline dtsi bump
+          make O=out arch/arm64/boot/dts/qcom/sm8350-xiaomi-odin.dtb
+          make O=out -j$(nproc) Image.gz
 
       - name: Build modules (experimental)
         run: |
