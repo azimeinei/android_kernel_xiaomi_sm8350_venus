@@ -1,0 +1,72 @@
+name: odin-6.18-exp
+
+on:
+  push:
+    branches: [odin-6.18-exp]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: odin-6.18-exp
+          fetch-depth: 1
+          # Important: use the FORK, not upstream hushangda
+
+      - name: Install build deps
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex pahole libssl-dev libelf-dev cpio lz4
+          pahole --version || true
+
+      - name: Install NDK r29 toolchain (clang 21)
+        run: |
+          set -e
+          cd $RUNNER_WORKSPACE 2>/dev/null || cd $HOME
+          wget -q https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+          unzip -q android-ndk-r29-linux.zip
+          echo "$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
+
+      - name: Build odin_defconfig (6.18 + venus verification)
+        run: |
+          set -e
+          export ARCH=arm64 LLVM=1 LLVM_IAS=1
+          # odin_defconfig from main (5.4 base) - bring to 6.18
+          make O=out odin_defconfig
+          # venus_6.18.65_verified.config has F2FS_UNFAIR_RWSEM=y
+          ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
+          make O=out olddefconfig
+          # sanity check
+          grep CONFIG_ARCH_QCOM out/.config
+          grep CONFIG_F2FS_UNFAIR out/.config || true
+          make O=out -j$(nproc) Image.gz dtbs
+
+      - name: Build modules (experimental)
+        run: |
+          export ARCH=arm64 LLVM=1 LLVM_IAS=1
+          make O=out -j$(nproc) modules 2>&1 | tail -20 || echo "MODULES_WARN"
+
+      - name: Collect artifacts
+        if: always()
+        run: |
+          set +e
+          mkdir -p artifact
+          cp out/arch/arm64/boot/Image.gz artifact/ 2>/dev/null
+          cp out/arch/arm64/boot/dts/qcom/sm8350-xiaomi-odin.dtb artifact/ 2>/dev/null
+          cp out/.config artifact/odin.config 2>/dev/null
+          cat out/include/config/kernel.release > artifact/kernel.release 2>/dev/null || echo "unknown" > artifact/kernel.release
+          find out -name '*.ko' | wc -l > artifact/modules.count
+          ls -la artifact/
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: odin618-exp
+          path: artifact/
+          if-no-files-found: warn
