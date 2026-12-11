@@ -79,6 +79,8 @@ jobs:
           mkdir -p out
           cp configs/venus_6.18.65_verified.config out/.config
           ./scripts/config --file out/.config --disable CONFIG_WERROR
+          # pahole BTF gen fails on 7GB GH runner (tmp_vmlinux1.BTF.1 missing) - not needed for boot test
+          ./scripts/config --file out/.config --disable CONFIG_DEBUG_INFO_BTF
           make O=out olddefconfig
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=' out/.config || true
           # single DTB target: other qcom boards' dts may not survive the mainline dtsi bump
