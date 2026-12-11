@@ -36,10 +36,14 @@ jobs:
           rm -rf drivers/usb/dwc3
           mkdir -p drivers/usb/dwc3
           cd drivers/usb/dwc3
-          FILES=$(curl -sf "https://api.github.com/repos/torvalds/linux/contents/drivers/usb/dwc3?ref=v6.18" | python3 -c "import json,sys; [print(e['path'].split('/')[-1]) for e in json.load(sys.stdin) if e['type']=='file']")
-          for f in $FILES; do
-            curl -sf "https://raw.githubusercontent.com/torvalds/linux/v6.18/drivers/usb/dwc3/$f" -o "$f"
-          done
+          # authenticated trees API: anonymous quota on shared runner IPs is exhausted hourly
+          curl -sf --retry 3 -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/torvalds/linux/git/trees/v6.18:drivers/usb/dwc3" -o /tmp/dwc3tree.json
+          python3 -c "import json; [print(e['path'].split('/')[-1]) for e in json.load(open('/tmp/dwc3tree.json'))['tree'] if e['type']=='blob']" > /tmp/dwc3files.txt
+          echo "files to fetch: $(wc -l < /tmp/dwc3files.txt)"
+          while read -r f; do
+            curl -sf --retry 3 "https://raw.githubusercontent.com/torvalds/linux/v6.18/drivers/usb/dwc3/$f" -o "$f"
+          done < /tmp/dwc3files.txt
           ls | wc -l
 
       - name: Fetch mainline qcom dtsi (odin DTS targets 6.19-era master labels)
