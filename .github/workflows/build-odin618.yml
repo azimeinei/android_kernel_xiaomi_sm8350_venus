@@ -82,7 +82,7 @@ jobs:
           make O=out olddefconfig
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=' out/.config || true
           # single DTB target: other qcom boards' dts may not survive the mainline dtsi bump
-          make O=out arch/arm64/boot/dts/qcom/sm8350-xiaomi-odin.dtb
+          make O=out qcom/sm8350-xiaomi-odin.dtb
           make O=out -j$(nproc) Image.gz
 
       - name: Build modules (experimental)
