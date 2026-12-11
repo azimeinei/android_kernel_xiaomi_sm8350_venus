@@ -36,6 +36,10 @@ jobs:
           set -e
           export ARCH=arm64 LLVM=1 LLVM_IAS=1
           # odin_defconfig from main (5.4 base) - bring to 6.18
+          # hushangda's 6.18 head (bdeed197 "remove obsolete files") dropped downstream
+          # dwc3 definitions that core.c/debug.h still reference - patch them back:
+          sed -i 's/#define DWC3_DEVICE_EVENT_OVERFLOW/#define DWC3_DEVICE_EVENT_EOPF 8\n#define DWC3_DEVICE_EVENT_OVERFLOW/' drivers/usb/dwc3/core.h
+          sed -i '/trace_dwc3_set_prtcap(mode);/d' drivers/usb/dwc3/core.c
           make O=out odin_defconfig
           # venus_6.18.65_verified.config has F2FS_UNFAIR_RWSEM=y
           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
