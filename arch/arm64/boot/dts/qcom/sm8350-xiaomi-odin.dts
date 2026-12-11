@@ -49,6 +49,15 @@
 	compatible = "xiaomi,odin", "qcom,sm8350";
 	chassis-type = "handset";
 
+	/*
+	 * Xiaomi ABL selects base DTB by qcom,msm-id (chipset << 16 | soc_rev) and
+	 * applies dtbo overlays by qcom,board-id (platform << 16 | subtype). The
+	 * mainline board lacks both, so stock ABL rejects it straight into fastboot.
+	 * Values copied from the stock 5.4 vendor DTs (lahaina v2.1 base, odin overlay).
+	 */
+	qcom,msm-id = <0x19f 0x20001 0x1c8 0x20001 0x1f5 0x20001>;
+	qcom,board-id = <0x10008 0x0>;
+
 	aliases {
 		serial1 = &uart18;
 	};
