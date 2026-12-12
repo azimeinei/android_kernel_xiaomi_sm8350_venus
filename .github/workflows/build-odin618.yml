@@ -79,23 +79,23 @@ jobs:
           # whole directory was replaced by upstream v6.18.
           cat >> drivers/usb/dwc3/Kconfig <<'EOF'
 
-if ARCH_LAHAINA
-if USB_DWC3
-config USB_DWC3_MSM
-	tristate "QTI MSM Platforms"
-	depends on ARCH_QCOM || COMPILE_TEST
-	default USB_DWC3
-	help
-	  Qualcomm MSM DWC3 glue including the odin OTG host/device state machine.
-endif
-endif
-EOF
+          if ARCH_LAHAINA
+          if USB_DWC3
+          config USB_DWC3_MSM
+          	tristate "QTI MSM Platforms"
+          	depends on ARCH_QCOM || COMPILE_TEST
+          	default USB_DWC3
+          	help
+          	  Qualcomm MSM DWC3 glue including the odin OTG host/device state machine.
+          endif
+          endif
+          EOF
           cat >> drivers/usb/dwc3/Makefile <<'EOF'
 
-ifeq ($(CONFIG_ARCH_LAHAINA),y)
-obj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o
-endif
-EOF
+          ifeq ($(CONFIG_ARCH_LAHAINA),y)
+          obj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o
+          endif
+          EOF
           ls drivers/usb/dwc3 | wc -l
 
       - name: Verify the in-tree 6.18 f_fs still provides the FunctionFS VFS
