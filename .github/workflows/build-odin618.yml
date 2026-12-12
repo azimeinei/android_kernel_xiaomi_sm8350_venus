@@ -24,26 +24,37 @@ jobs:
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio lz4 || true
           command -v pahole >/dev/null 2>&1 && pahole --version || echo "pahole missing (BTF disabled anyway)"
 
+      - name: Cache NDK r29
+        uses: actions/cache@v4
+        with:
+          path: ~/android-ndk-r29
+          key: ndk-r29-${{ runner.os }}-${{ hashFiles('scripts/pack_venus_sukisu_lkm.py') }}
+
       - name: Install NDK r29 toolchain (clang 21)
         run: |
-          set -e
           cd $RUNNER_WORKSPACE 2>/dev/null || cd $HOME
-          # retry the NDK download: transient 5xx/timeout here used to abort the build
-          for i in 1 2 3; do
-            if [ ! -d android-ndk-r29 ]; then
-              wget -q --tries=3 --timeout=60 https://dl.google.com/android/repository/android-ndk-r29-linux.zip || true
-              [ -f android-ndk-r29-linux.zip ] && break
-              sleep 10
+          # The NDK zip download regularly dies halfway on this runner; verify and retry.
+          NDK_URL=https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+          for i in 1 2 3 4; do
+            if [ -f android-ndk-r29-linux.zip ]; then
+              if unzip -tq android-ndk-r29-linux.zip >/dev/null 2>&1; then
+                echo "NDK zip verified on attempt $i"
+                break
+              fi
+              echo "NDK zip corrupt, re-downloading (attempt $i)"
+              rm -f android-ndk-r29-linux.zip
             fi
+            wget -q --tries=2 --timeout=120 "$NDK_URL" || true
+            sleep 5
           done
-          [ -f android-ndk-r29-linux.zip ] && unzip -q -o android-ndk-r29-linux.zip
-          echo "$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
-          export PATH="$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
-          # NDK r29 ships clang 21; the runner image's own clang is only a fallback
-          if ! clang --version | head -1 | grep -q 'clang version 21'; then
-            echo "WARNING: clang 21 not found, falling back to image clang:"
-            clang --version | head -1
+          if [ -f android-ndk-r29-linux.zip ] && unzip -tq android-ndk-r29-linux.zip >/dev/null 2>&1; then
+            unzip -q -o android-ndk-r29-linux.zip || echo "unzip failed (will try runner clang)"
+          else
+            echo "NDK unavailable - using the runner image clang"
           fi
+          echo "$HOME/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
+          export PATH="$HOME/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          clang --version | head -2
 
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
