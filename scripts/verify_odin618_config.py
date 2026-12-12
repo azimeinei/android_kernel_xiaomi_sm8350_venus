@@ -22,6 +22,8 @@ REQUIRED = [
     'CONFIG_USB_DWC3',
     'CONFIG_USB_DWC3_DUAL_ROLE',
     'CONFIG_USB_DWC3_QCOM',
+    # Explicit Lahaina downstream OTG wrapper matching qcom,dwc-usb3-msm
+    'CONFIG_USB_DWC3_MSM',
     'CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2',
     # Storage / platform needed to actually boot the phone
     'CONFIG_SCSI_UFSHCD',
