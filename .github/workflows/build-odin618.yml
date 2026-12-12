@@ -79,6 +79,13 @@ jobs:
           mkdir -p out
           cp configs/venus_6.18.65_verified.config out/.config
           ./scripts/config --file out/.config --disable CONFIG_WERROR
+          # Qualcomm USB HS PHY (vendor DTB uses qcom,usb-hsphy-snps-femto) - without
+          # these DWC3 has no PHY and adb/USB gadget never enumerates.
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HS
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
           # pahole BTF gen fails on 7GB GH runner (tmp_vmlinux1.BTF.1 missing) - not needed for boot test
           ./scripts/config --file out/.config --disable CONFIG_DEBUG_INFO_BTF
           make O=out olddefconfig
