@@ -83,10 +83,13 @@ jobs:
           # over and fix the 6.18 API drift.
           # Vendored in this repo (tools/odin618/ffs/) - raw.githubusercontent kept failing
           # on these files, so they live in the fork now.
+          # f_fs.c does #include "u_fs.h" (same directory), so the private headers
+          # must sit next to it, not one level up.
           cp tools/odin618/ffs/f_fs.c      drivers/usb/gadget/function/f_fs.c
-          cp tools/odin618/ffs/u_f.h       drivers/usb/gadget/u_f.h
-          cp tools/odin618/ffs/u_fs.h      drivers/usb/gadget/u_fs.h
-          cp tools/odin618/ffs/u_os_desc.h drivers/usb/gadget/u_os_desc.h
+          cp tools/odin618/ffs/u_f.h       drivers/usb/gadget/function/u_f.h
+          cp tools/odin618/ffs/u_fs.h      drivers/usb/gadget/function/u_fs.h
+          cp tools/odin618/ffs/u_os_desc.h drivers/usb/gadget/function/u_os_desc.h
+          ls -la drivers/usb/gadget/function/u_*.h
           # 6.18 API drift:
           #   generic_delete_inode -> inode_just_drop (VFS rename)
           #   asm/unaligned.h -> linux/unaligned.h (header move)
