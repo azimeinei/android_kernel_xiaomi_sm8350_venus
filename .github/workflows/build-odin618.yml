@@ -145,6 +145,15 @@ jobs:
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=|CONFIG_PHY_QCOM_USB_SNPS|CONFIG_USB_FUNCTIONFS' out/.config || true
           # Fail fast if a required driver switch did not survive olddefconfig.
           python3 scripts/verify_odin618_config.py out/.config
+          # Compile the critical Qualcomm OTG host/device wrapper first and upload a
+          # tiny smoke artifact before the long Image build. This fails fast on API or
+          # missing vendor-header issues and proves CONFIG_USB_DWC3_MSM survives config.
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 drivers/usb/dwc3/dwc3-msm.o
+          mkdir -p artifact-smoke
+          cp out/drivers/usb/dwc3/dwc3-msm.o artifact-smoke/
+          cp out/.config artifact-smoke/kernel.config
+          tar -czf odin618-dwc3-msm-smoke.tar.gz -C artifact-smoke .
+          # Full image build follows the smoke compile.
           make O=out -j$(nproc) Image Image.gz
 
       - name: Build modules (experimental)
