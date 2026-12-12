@@ -19,7 +19,9 @@ REQUIRED = [
     # so without this the mount fails and adbd never binds.
     'CONFIG_USB_FUNCTIONFS',
     # DWC3 + Qualcomm PHYs (vendor DTB uses qcom,usb-hsphy-snps-femto)
+    # Parent wrapper is qcom,dwc-usb3-msm; DWC3 MSM glue supplies OTG role events.
     'CONFIG_USB_DWC3',
+    'CONFIG_USB_DWC3_MSM',
     'CONFIG_USB_DWC3_DUAL_ROLE',
     'CONFIG_USB_DWC3_QCOM',
     # Explicit Lahaina downstream OTG wrapper matching qcom,dwc-usb3-msm
