@@ -90,7 +90,12 @@ config USB_DWC3_MSM
 endif
 endif
 EOF
-          printf '\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nobj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o\nendif\n' >> drivers/usb/dwc3/Makefile
+          cat >> drivers/usb/dwc3/Makefile <<'EOF'
+
+ifeq ($(CONFIG_ARCH_LAHAINA),y)
+obj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o
+endif
+EOF
           ls drivers/usb/dwc3 | wc -l
 
       - name: Verify the in-tree 6.18 f_fs still provides the FunctionFS VFS
