@@ -56,7 +56,11 @@ jobs:
           # AOSP's android16-6.12 f_fs.c still carries the mount implementation and is
           # API-compatible with 6.18, so use it verbatim.
           curl -sf --retry 3 "https://raw.githubusercontent.com/aosp-mirror/kernel_common/android16-6.12/drivers/usb/gadget/function/f_fs.c" -o drivers/usb/gadget/function/f_fs.c
-          grep -c '_ffs_find_dev' drivers/usb/gadget/function/f_fs.c
+          # 6.18 API drift: MODULE_IMPORT_NS takes a string literal, generic_delete_inode
+          # was renamed to inode_just_drop. Patch both in-place.
+          sed -i 's/MODULE_IMPORT_NS(DMA_BUF)/MODULE_IMPORT_NS("DMA_BUF")/' drivers/usb/gadget/function/f_fs.c
+          sed -i 's/\.drop_inode =\s*generic_delete_inode/.drop_inode = inode_just_drop/' drivers/usb/gadget/function/f_fs.c
+          grep -n 'MODULE_IMPORT_NS\|drop_inode' drivers/usb/gadget/function/f_fs.c | head -5
           grep -n 'DECLARE_USB_FUNCTION_INIT(ffs' drivers/usb/gadget/function/f_fs.c
 
       - name: Build with venus verified config (known-good for this tree)
