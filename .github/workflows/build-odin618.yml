@@ -69,6 +69,28 @@ jobs:
           rm -rf drivers/usb/dwc3
           mkdir -p drivers/usb/dwc3
           cp tools/odin618/dwc3/* drivers/usb/dwc3/
+          # Preserve the in-tree Lahaina-specific DWC3 MSM glue. The stock odin DTB
+          # uses qcom,dwc-usb3-msm; generic upstream QCOM glue does not bind this
+          # wrapper. This driver provides clocks/resets + Type-C/extcon OTG host/device
+          # role handling. Without it the DWC3 child may stay peripheral-only, matching
+          # the observed missing USB-host/mouse behavior.
+          cp tools/odin618/dwc3/dwc3-msm.c drivers/usb/dwc3/dwc3-msm.c
+          # Restore the tree's Lahaina-only Kconfig and Makefile hooks dropped when the
+          # whole directory was replaced by upstream v6.18.
+          cat >> drivers/usb/dwc3/Kconfig <<'EOF'
+
+if ARCH_LAHAINA
+if USB_DWC3
+config USB_DWC3_MSM
+	tristate "QTI MSM Platforms"
+	depends on ARCH_QCOM || COMPILE_TEST
+	default USB_DWC3
+	help
+	  Qualcomm MSM DWC3 glue including the odin OTG host/device state machine.
+endif
+endif
+EOF
+          printf '\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nobj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o\nendif\n' >> drivers/usb/dwc3/Makefile
           ls drivers/usb/dwc3 | wc -l
 
       - name: Verify the in-tree 6.18 f_fs still provides the FunctionFS VFS
@@ -100,6 +122,9 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
+          # Odin's stock DTB wrapper compatible is qcom,dwc-usb3-msm; the in-tree
+          # Lahaina-only dwc3-msm glue supplies the OTG ID/VBUS host<->device state machine.
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_MSM
           # FunctionFS: the stock Xiaomi vendor init (init.qcom.usb.rc, 'on charger'
           # branch) mounts functionfs for ADB:
           #     mkdir /dev/usb-ffs/adb ; mount functionfs adb /dev/usb-ffs/adb
@@ -113,6 +138,8 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_DEBUG_INFO_BTF
           make O=out olddefconfig
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=|CONFIG_PHY_QCOM_USB_SNPS|CONFIG_USB_FUNCTIONFS' out/.config || true
+          # Fail fast if a required driver switch did not survive olddefconfig.
+          python3 scripts/verify_odin618_config.py out/.config
           make O=out -j$(nproc) Image Image.gz
 
       - name: Build modules (experimental)
