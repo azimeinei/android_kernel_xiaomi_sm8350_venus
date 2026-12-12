@@ -57,12 +57,18 @@ jobs:
           # The Xiaomi 5.4 f_fs.c still contains the full functionfs VFS; bring it
           # over and fix the 6.18 API drift.
           curl -sf --retry 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/function/f_fs.c" -o drivers/usb/gadget/function/f_fs.c
+          # the 5.4 f_fs needs its private headers (u_f.h / u_fs.h / u_os_desc.h)
+          curl -sf --retry 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_f.h" -o drivers/usb/gadget/u_f.h
+          curl -sf --retry 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_fs.h" -o drivers/usb/gadget/u_fs.h
+          curl -sf --retry 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_os_desc.h" -o drivers/usb/gadget/u_os_desc.h
           # 6.18 API drift:
           #   generic_delete_inode -> inode_just_drop (VFS rename)
-          #   get_tree_nodev / fill_super helpers changed in 6.18
+          #   asm/unaligned.h -> linux/unaligned.h (header move)
+          #   MODULE_IMPORT_NS takes a string literal
           sed -i 's/\.drop_inode =\s*generic_delete_inode/.drop_inode = inode_just_drop/' drivers/usb/gadget/function/f_fs.c
           sed -i 's/MODULE_IMPORT_NS(DMA_BUF)/MODULE_IMPORT_NS("DMA_BUF")/' drivers/usb/gadget/function/f_fs.c
-          grep -n 'ffs_fs_get_tree\|get_tree_nodev\|drop_inode\|MODULE_IMPORT_NS\|DECLARE_USB_FUNCTION_INIT(ffs' drivers/usb/gadget/function/f_fs.c | head -12
+          sed -i 's|#include <asm/unaligned.h>|#include <linux/unaligned.h>|' drivers/usb/gadget/function/f_fs.c
+          grep -n 'ffs_fs_get_tree\|get_tree_nodev\|drop_inode\|MODULE_IMPORT_NS\|unaligned.h\|DECLARE_USB_FUNCTION_INIT(ffs' drivers/usb/gadget/function/f_fs.c | head -12
 
       - name: Build with venus verified config (known-good for this tree)
         run: |
