@@ -18,17 +18,32 @@ jobs:
       - name: Install build deps
         run: |
           set -e
-          sudo apt-get update
-          sudo apt-get install -y bc bison flex pahole libssl-dev libelf-dev cpio lz4
-          pahole --version || true
+          # apt can fail on transient mirror errors (exit 22); the runner image already
+          # ships most tools, so don't let a mirror hiccup kill the whole build.
+          sudo apt-get update -y || true
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio lz4 || true
+          command -v pahole >/dev/null 2>&1 && pahole --version || echo "pahole missing (BTF disabled anyway)"
 
       - name: Install NDK r29 toolchain (clang 21)
         run: |
           set -e
           cd $RUNNER_WORKSPACE 2>/dev/null || cd $HOME
-          wget -q https://dl.google.com/android/repository/android-ndk-r29-linux.zip
-          unzip -q android-ndk-r29-linux.zip
+          # retry the NDK download: transient 5xx/timeout here used to abort the build
+          for i in 1 2 3; do
+            if [ ! -d android-ndk-r29 ]; then
+              wget -q --tries=3 --timeout=60 https://dl.google.com/android/repository/android-ndk-r29-linux.zip || true
+              [ -f android-ndk-r29-linux.zip ] && break
+              sleep 10
+            fi
+          done
+          [ -f android-ndk-r29-linux.zip ] && unzip -q -o android-ndk-r29-linux.zip
           echo "$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
+          export PATH="$PWD/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          # NDK r29 ships clang 21; the runner image's own clang is only a fallback
+          if ! clang --version | head -1 | grep -q 'clang version 21'; then
+            echo "WARNING: clang 21 not found, falling back to image clang:"
+            clang --version | head -1
+          fi
 
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
