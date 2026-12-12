@@ -914,13 +914,13 @@ static void ffs_user_copy_worker(struct work_struct *work)
 			kthread_use_mm(io_data->mm);
 			ret = ffs_copy_to_iter(io_data->buf, ret, &io_data->data);
 			kthread_unuse_mm(io_data->mm);
-			mmput(io_data->mm);
+			mmdrop(io_data->mm);
 		} else {
 			ret = -EFAULT;
 		}
 	}
 
-	io_data->kiocb->ki_complete(io_data->kiocb, ret, ret);
+	io_data->kiocb->ki_complete(io_data->kiocb, ret);
 
 	if (io_data->ffs->ffs_eventfd && !kiocb_has_eventfd)
 		eventfd_signal(io_data->ffs->ffs_eventfd);
@@ -1710,7 +1710,7 @@ static int ffs_fs_parse_param(struct fs_context *fc, struct fs_parameter *param)
 
 	ENTER();
 
-	opt = fs_parse(fc, &ffs_fs_fs_parameters, param, &result);
+	opt = fs_parse(fc, ffs_fs_fs_parameters, param, &result);
 	if (opt < 0)
 		return opt;
 
