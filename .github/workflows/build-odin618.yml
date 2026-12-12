@@ -71,33 +71,17 @@ jobs:
           cp tools/odin618/dwc3/* drivers/usb/dwc3/
           ls drivers/usb/dwc3 | wc -l
 
-      - name: Use the 5.4 f_fs that still carries the functionfs VFS (mount support)
+      - name: Verify the in-tree 6.18 f_fs still provides the FunctionFS VFS
         run: |
           set -e
-          # The stock Xiaomi vendor init (init.qcom.usb.rc, 'on charger' branch) uses the
-          # legacy functionfs mount for ADB:
-          #     mkdir /dev/usb-ffs/adb ; mount functionfs adb /dev/usb-ffs/adb
-          # Linux 6.18 (and AOSP 6.12) dropped the functionfs VFS from f_fs.c, so the
-          # mount fails and the gadget only exposes UVC - adbd never binds.
-          # The Xiaomi 5.4 f_fs.c still contains the full functionfs VFS; bring it
-          # over and fix the 6.18 API drift.
-          # Vendored in this repo (tools/odin618/ffs/) - raw.githubusercontent kept failing
-          # on these files, so they live in the fork now.
-          # f_fs.c does #include "u_fs.h" (same directory), so the private headers
-          # must sit next to it, not one level up.
-          cp tools/odin618/ffs/f_fs.c      drivers/usb/gadget/function/f_fs.c
-          cp tools/odin618/ffs/u_f.h       drivers/usb/gadget/function/u_f.h
-          cp tools/odin618/ffs/u_fs.h      drivers/usb/gadget/function/u_fs.h
-          cp tools/odin618/ffs/u_os_desc.h drivers/usb/gadget/function/u_os_desc.h
-          ls -la drivers/usb/gadget/function/u_*.h
-          # 6.18 API drift:
-          #   generic_delete_inode -> inode_just_drop (VFS rename)
-          #   asm/unaligned.h -> linux/unaligned.h (header move)
-          #   MODULE_IMPORT_NS takes a string literal
-          sed -i 's/\.drop_inode =\s*generic_delete_inode/.drop_inode = inode_just_drop/' drivers/usb/gadget/function/f_fs.c
-          sed -i 's/MODULE_IMPORT_NS(DMA_BUF)/MODULE_IMPORT_NS("DMA_BUF")/' drivers/usb/gadget/function/f_fs.c
-          sed -i 's|#include <asm/unaligned.h>|#include <linux/unaligned.h>|' drivers/usb/gadget/function/f_fs.c
-          grep -n 'ffs_fs_get_tree\|get_tree_nodev\|drop_inode\|MODULE_IMPORT_NS\|unaligned.h\|DECLARE_USB_FUNCTION_INIT(ffs' drivers/usb/gadget/function/f_fs.c | head -12
+          # CORRECTION (verified against this tree, not upstream Linux):
+          # this tree's drivers/usb/gadget/function/f_fs.c ALREADY contains the full
+          # FunctionFS VFS - ffs_fs_type / register_filesystem / ffs_acquire_dev /
+          # ffs_dev / "mount functionfs" path. Earlier notes claiming that 6.18
+          # removed it were wrong; only CONFIG_USB_FUNCTIONFS was left disabled.
+          grep -n 'ffs_fs_type\|register_filesystem\|ffs_acquire_dev' drivers/usb/gadget/function/f_fs.c | head -6
+          grep -q 'DECLARE_USB_FUNCTION_INIT(ffs' drivers/usb/gadget/function/f_fs.c
+          # Keep the in-tree file untouched - no 5.4 f_fs import.
 
       - name: Build with venus verified config (known-good for this tree)
         run: |
@@ -116,10 +100,19 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
+          # FunctionFS: the stock Xiaomi vendor init (init.qcom.usb.rc, 'on charger'
+          # branch) mounts functionfs for ADB:
+          #     mkdir /dev/usb-ffs/adb ; mount functionfs adb /dev/usb-ffs/adb
+          # Without CONFIG_USB_FUNCTIONFS the mount fails, the ffs.adb gadget function
+          # is never created and adbd cannot bind (gadget then only exposes UVC).
+          # This tree's f_fs.c already implements the FunctionFS VFS - only the
+          # Kconfig switch was off in the venus verified config.
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS_GENERIC
           # pahole BTF gen fails on 7GB GH runner (tmp_vmlinux1.BTF.1 missing) - not needed for boot test
           ./scripts/config --file out/.config --disable CONFIG_DEBUG_INFO_BTF
           make O=out olddefconfig
-          grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=|CONFIG_PHY_QCOM_USB_SNPS' out/.config || true
+          grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=|CONFIG_PHY_QCOM_USB_SNPS|CONFIG_USB_FUNCTIONFS' out/.config || true
           make O=out -j$(nproc) Image Image.gz
 
       - name: Build modules (experimental)
