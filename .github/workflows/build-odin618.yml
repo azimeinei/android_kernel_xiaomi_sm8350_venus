@@ -65,20 +65,11 @@ jobs:
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
           set -e
+          # Vendored in this repo (tools/odin618/dwc3/) - raw.githubusercontent is flaky here.
           rm -rf drivers/usb/dwc3
           mkdir -p drivers/usb/dwc3
-          cd drivers/usb/dwc3
-          # authenticated trees API: anonymous quota on shared runner IPs is exhausted hourly
-          curl -sf --retry 3 -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/torvalds/linux/git/trees/v6.18:drivers/usb/dwc3" -o /tmp/dwc3tree.json
-          python3 -c "import json; [print(e['path'].split('/')[-1]) for e in json.load(open('/tmp/dwc3tree.json'))['tree'] if e['type']=='blob']" > /tmp/dwc3files.txt
-          echo "files to fetch: $(wc -l < /tmp/dwc3files.txt)"
-          while read -r f; do
-            # tolerate transient raw.githubusercontent failures: a partially replaced
-            # dwc3 must not kill the whole build
-            curl -sf --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/torvalds/linux/v6.18/drivers/usb/dwc3/$f" -o "$f" || echo "WARN: failed to fetch $f"
-          done < /tmp/dwc3files.txt
-          ls | wc -l
+          cp tools/odin618/dwc3/* drivers/usb/dwc3/
+          ls drivers/usb/dwc3 | wc -l
 
       - name: Use the 5.4 f_fs that still carries the functionfs VFS (mount support)
         run: |
@@ -90,11 +81,12 @@ jobs:
           # mount fails and the gadget only exposes UVC - adbd never binds.
           # The Xiaomi 5.4 f_fs.c still contains the full functionfs VFS; bring it
           # over and fix the 6.18 API drift.
-          curl -sf --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/function/f_fs.c" -o drivers/usb/gadget/function/f_fs.c || { echo "FATAL: f_fs.c download failed"; exit 1; }
-          # the 5.4 f_fs needs its private headers (u_f.h / u_fs.h / u_os_desc.h)
-          curl -sf --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_f.h" -o drivers/usb/gadget/u_f.h || { echo "FATAL: u_f.h download failed"; exit 1; }
-          curl -sf --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_fs.h" -o drivers/usb/gadget/u_fs.h || { echo "FATAL: u_fs.h download failed"; exit 1; }
-          curl -sf --retry 5 --retry-all-errors --retry-delay 3 "https://raw.githubusercontent.com/kamikaonashi/kernel_xiaomi_sm8350/15/drivers/usb/gadget/u_os_desc.h" -o drivers/usb/gadget/u_os_desc.h || { echo "FATAL: u_os_desc.h download failed"; exit 1; }
+          # Vendored in this repo (tools/odin618/ffs/) - raw.githubusercontent kept failing
+          # on these files, so they live in the fork now.
+          cp tools/odin618/ffs/f_fs.c      drivers/usb/gadget/function/f_fs.c
+          cp tools/odin618/ffs/u_f.h       drivers/usb/gadget/u_f.h
+          cp tools/odin618/ffs/u_fs.h      drivers/usb/gadget/u_fs.h
+          cp tools/odin618/ffs/u_os_desc.h drivers/usb/gadget/u_os_desc.h
           # 6.18 API drift:
           #   generic_delete_inode -> inode_just_drop (VFS rename)
           #   asm/unaligned.h -> linux/unaligned.h (header move)
