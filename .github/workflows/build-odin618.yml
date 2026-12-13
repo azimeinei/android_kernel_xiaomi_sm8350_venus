@@ -6,7 +6,59 @@ on:
   workflow_dispatch:
 
 jobs:
+  dwc3-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: odin-6.18-exp
+          fetch-depth: 1
+      - name: Install smoke build deps
+        run: |
+          sudo apt-get update -y || true
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev lz4 llvm lld || true
+          for tool in clang ld.lld llvm-ar llvm-nm llvm-readelf llvm-objcopy; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              candidate="$(command -v "${tool}-18" || true)"
+              [ -n "$candidate" ] && sudo ln -sf "$candidate" "/usr/local/bin/$tool"
+            fi
+          done
+          command -v clang; command -v ld.lld; command -v llvm-readelf; command -v llvm-objcopy
+      - name: Prepare upstream DWC3 with Odin wrapper alias
+        run: |
+          set -e
+          rm -rf drivers/usb/dwc3
+          mkdir -p drivers/usb/dwc3
+          cp tools/odin618/dwc3/* drivers/usb/dwc3/
+          sed -i 's/{ \.compatible = "qcom,snps-dwc3" },/{ .compatible = "qcom,snps-dwc3" },\n\t{ .compatible = "qcom,dwc-usb3-msm" },/' drivers/usb/dwc3/dwc3-qcom.c
+          grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
+      - name: Configure and compile only QCOM DWC3 glue
+        run: |
+          set -e
+          export ARCH=arm64 LLVM=1 LLVM_IAS=1
+          mkdir -p out
+          cp configs/venus_6.18.65_verified.config out/.config
+          ./scripts/config --file out/.config --disable CONFIG_WERROR
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HS
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS_GENERIC
+          ./scripts/config --file out/.config --disable CONFIG_DEBUG_INFO_BTF
+          make O=out olddefconfig
+          python3 scripts/verify_odin618_config.py out/.config
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 drivers/usb/dwc3/dwc3-qcom.o
+      - name: Upload QCOM glue object smoke artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: odin618-dwc3-qcom-smoke
+          path: out/drivers/usb/dwc3/dwc3-qcom.o
+
   build:
+    needs: dwc3-smoke
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
