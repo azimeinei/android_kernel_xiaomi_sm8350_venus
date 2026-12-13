@@ -60,33 +60,14 @@ jobs:
           rm -rf drivers/usb/dwc3
           mkdir -p drivers/usb/dwc3
           cp tools/odin618/dwc3/* drivers/usb/dwc3/
-          # Preserve the in-tree Lahaina-specific DWC3 MSM glue. The stock odin DTB
-          # uses qcom,dwc-usb3-msm; generic upstream QCOM glue does not bind this
-          # wrapper. This driver provides clocks/resets + Type-C/extcon OTG host/device
-          # role handling. Without it the DWC3 child may stay peripheral-only, matching
-          # the observed missing USB-host/mouse behavior.
-          cp tools/odin618/dwc3/dwc3-msm.c drivers/usb/dwc3/dwc3-msm.c
-          # Restore the tree's Lahaina-only Kconfig and Makefile hooks dropped when the
-          # whole directory was replaced by upstream v6.18.
-          cat >> drivers/usb/dwc3/Kconfig <<'EOF'
-
-          if ARCH_LAHAINA
-          if USB_DWC3
-          config USB_DWC3_MSM
-          	tristate "QTI MSM Platforms"
-          	depends on ARCH_QCOM || COMPILE_TEST
-          	default USB_DWC3
-          	help
-          	  Qualcomm MSM DWC3 glue including the odin OTG host/device state machine.
-          endif
-          endif
-          EOF
-          cat >> drivers/usb/dwc3/Makefile <<'EOF'
-
-          ifeq ($(CONFIG_ARCH_LAHAINA),y)
-          obj-$(CONFIG_USB_DWC3_MSM) += dwc3-msm.o
-          endif
-          EOF
+          # Odin's stock parent wrapper compatible is qcom,dwc-usb3-msm and the child
+          # is snps,dwc3. Use the 6.18 QCOM glue/core implementation (which registers
+          # the USB role switch on the parent fwnode and handles clocks/QSCRATCH), but
+          # add the stock MSM wrapper compatible to its match table. Do NOT import the
+          # old 5.4/6.18-legacy dwc3-msm.c: smoke compilation proved it uses removed core
+          # APIs (reg_phys, num_trbs, dwc3_trb_dma_offset, etc.) and is not portable.
+          sed -i 's/{ \.compatible = "qcom,snps-dwc3" },/{ .compatible = "qcom,snps-dwc3" },\n\t{ .compatible = "qcom,dwc-usb3-msm" },/' drivers/usb/dwc3/dwc3-qcom.c
+          grep -n 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
           ls drivers/usb/dwc3 | wc -l
 
       - name: Verify the in-tree 6.18 f_fs still provides the FunctionFS VFS
@@ -118,9 +99,6 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
-          # Odin's stock DTB wrapper compatible is qcom,dwc-usb3-msm; the in-tree
-          # Lahaina-only dwc3-msm glue supplies the OTG ID/VBUS host<->device state machine.
-          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_MSM
           # FunctionFS: the stock Xiaomi vendor init (init.qcom.usb.rc, 'on charger'
           # branch) mounts functionfs for ADB:
           #     mkdir /dev/usb-ffs/adb ; mount functionfs adb /dev/usb-ffs/adb
@@ -136,14 +114,15 @@ jobs:
           grep -E 'CONFIG_ARCH_QCOM|CONFIG_F2FS_UNFAIR|CONFIG_USB_DWC3=|CONFIG_PHY_QCOM_USB_SNPS|CONFIG_USB_FUNCTIONFS' out/.config || true
           # Fail fast if a required driver switch did not survive olddefconfig.
           python3 scripts/verify_odin618_config.py out/.config
-          # Compile the critical Qualcomm OTG host/device wrapper first and upload a
-          # tiny smoke artifact before the long Image build. This fails fast on API or
-          # missing vendor-header issues and proves CONFIG_USB_DWC3_MSM survives config.
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 drivers/usb/dwc3/dwc3-msm.o
+          # Compile the patched modern QCOM glue first. It owns the stock parent
+          # qcom,dwc-usb3-msm wrapper and its USB role-switch provider; avoid compiling
+          # the incompatible legacy dwc3-msm.c against the upstream 6.18 core.
+          grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 drivers/usb/dwc3/dwc3-qcom.o
           mkdir -p artifact-smoke
-          cp out/drivers/usb/dwc3/dwc3-msm.o artifact-smoke/
+          cp out/drivers/usb/dwc3/dwc3-qcom.o artifact-smoke/
           cp out/.config artifact-smoke/kernel.config
-          tar -czf odin618-dwc3-msm-smoke.tar.gz -C artifact-smoke .
+          tar -czf odin618-dwc3-qcom-smoke.tar.gz -C artifact-smoke .
           # Full image build follows the smoke compile.
           make O=out -j$(nproc) Image Image.gz
 
