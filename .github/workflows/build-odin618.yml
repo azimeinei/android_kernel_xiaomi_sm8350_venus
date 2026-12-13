@@ -34,18 +34,21 @@ jobs:
           command -v clang
           clang --version | head -2
           # LLVM=1 Kconfig checks require the lld driver as well as clang.
-          if ! command -v ld.lld >/dev/null 2>&1; then
-            sudo apt-get install -y lld || true
-          fi
-          if ! command -v ld.lld >/dev/null 2>&1; then
-            for candidate in /usr/bin/ld.lld-* /usr/local/bin/ld.lld-*; do
-              if [ -x "$candidate" ]; then
-                sudo ln -sf "$candidate" /usr/local/bin/ld.lld
-                break
-              fi
-            done
-          fi
-          command -v ld.lld
+          # LLVM=1 also invokes host llvm-readelf/nm/objcopy when building arm64 vdso.
+          # The NDK was removed from this Image-only workflow; install the matching
+          # Ubuntu LLVM utilities (clang/lld 18) and expose version-suffixed binaries
+          # under the canonical names Kbuild expects.
+          sudo apt-get update -y
+          sudo apt-get install -y llvm lld
+          for tool in clang ld.lld llvm-ar llvm-nm llvm-readelf llvm-objcopy llvm-objdump llvm-strip; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              base="${tool%-18}"
+              candidate="$(command -v "$base-18" || true)"
+              if [ -n "$candidate" ]; then sudo ln -sf "$candidate" "/usr/local/bin/$base"; fi
+            fi
+          done
+          for tool in clang ld.lld llvm-ar llvm-nm llvm-readelf llvm-objcopy; do command -v "$tool"; done
+          clang --version | head -1
           ld.lld --version | head -1
 
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
