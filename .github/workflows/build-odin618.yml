@@ -33,6 +33,20 @@ jobs:
           # unnecessary 700 MB network dependency and repeatedly stalled the job.
           command -v clang
           clang --version | head -2
+          # LLVM=1 Kconfig checks require the lld driver as well as clang.
+          if ! command -v ld.lld >/dev/null 2>&1; then
+            sudo apt-get install -y lld || true
+          fi
+          if ! command -v ld.lld >/dev/null 2>&1; then
+            for candidate in /usr/bin/ld.lld-* /usr/local/bin/ld.lld-*; do
+              if [ -x "$candidate" ]; then
+                sudo ln -sf "$candidate" /usr/local/bin/ld.lld
+                break
+              fi
+            done
+          fi
+          command -v ld.lld
+          ld.lld --version | head -1
 
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
