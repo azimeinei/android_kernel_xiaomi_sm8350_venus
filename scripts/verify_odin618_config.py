@@ -19,13 +19,11 @@ REQUIRED = [
     # so without this the mount fails and adbd never binds.
     'CONFIG_USB_FUNCTIONFS',
     # DWC3 + Qualcomm PHYs (vendor DTB uses qcom,usb-hsphy-snps-femto)
-    # Parent wrapper is qcom,dwc-usb3-msm; DWC3 MSM glue supplies OTG role events.
+    # DWC3 MSM legacy glue is intentionally not built; the 6.18 QCOM glue is patched
+    # to match the stock parent compatible and uses the 6.18 core API.
     'CONFIG_USB_DWC3',
-    'CONFIG_USB_DWC3_MSM',
     'CONFIG_USB_DWC3_DUAL_ROLE',
     'CONFIG_USB_DWC3_QCOM',
-    # Explicit Lahaina downstream OTG wrapper matching qcom,dwc-usb3-msm
-    'CONFIG_USB_DWC3_MSM',
     'CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2',
     # Storage / platform needed to actually boot the phone
     'CONFIG_SCSI_UFSHCD',
