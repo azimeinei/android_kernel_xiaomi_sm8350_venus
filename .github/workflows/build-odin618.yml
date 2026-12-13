@@ -24,34 +24,15 @@ jobs:
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio lz4 || true
           command -v pahole >/dev/null 2>&1 && pahole --version || echo "pahole missing (BTF disabled anyway)"
 
-      - name: Cache NDK r29
-        uses: actions/cache@v4
-        with:
-          path: ~/android-ndk-r29
-          # v2 fixes the old cache/install path mismatch (old cache contained no NDK).
-          key: ndk-r29-home-v2-${{ runner.os }}-${{ hashFiles('scripts/pack_venus_sukisu_lkm.py') }}
-
-      - name: Install NDK r29 toolchain (clang 21)
+      - name: Select runner clang (NDK not needed for Image-only build)
         run: |
           set -e
-          NDK_HOME="$HOME/android-ndk-r29"
-          NDK_BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          if [ ! -x "$NDK_BIN/clang" ]; then
-            echo "NDK cache miss; downloading once into the cached HOME path"
-            TMP_ZIP="$RUNNER_TEMP/android-ndk-r29-linux.zip"
-            NDK_URL=https://dl.google.com/android/repository/android-ndk-r29-linux.zip
-            rm -f "$TMP_ZIP"
-            curl -fL --retry 4 --retry-all-errors --retry-delay 5 --connect-timeout 30 \
-              --max-time 900 "$NDK_URL" -o "$TMP_ZIP"
-            unzip -tq "$TMP_ZIP" >/dev/null
-            unzip -q "$TMP_ZIP" -d "$HOME"
-          else
-            echo "NDK cache hit: $NDK_BIN/clang"
-          fi
-          test -x "$NDK_BIN/clang"
-          echo "$NDK_BIN" >> $GITHUB_PATH
-          export PATH="$NDK_BIN:$PATH"
-          "$NDK_BIN/clang" --version | head -2
+          # This workflow only builds Image/Image.gz (no Android NDK headers or
+          # SukiSU packer), so use the preinstalled LLVM clang on the Ubuntu runner.
+          # Previous successful 6.18 builds used runner clang 18. NDK download was an
+          # unnecessary 700 MB network dependency and repeatedly stalled the job.
+          command -v clang
+          clang --version | head -2
 
       - name: Replace dwc3 with upstream v6.18 (branch head dropped downstream defs it still uses)
         run: |
