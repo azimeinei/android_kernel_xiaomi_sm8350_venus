@@ -100,6 +100,20 @@ jobs:
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
           make O=out olddefconfig
+          # The vendor tree's olddefconfig drops board symbols absent from its
+          # Kconfig graph. Re-apply the authenticated Odin/K8 selections after
+          # dependency resolution, then verify the exact final file used by CI.
+          ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI_ODIN
+          ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
+          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI
+          ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2
+          ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE
+          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
+          ./scripts/config --file out/.config --disable CONFIG_USB_DWC3_MSM
+          ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+          ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
+          ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
