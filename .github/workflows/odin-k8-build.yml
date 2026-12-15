@@ -1,85 +1,65 @@
-name: odin-6.18-k8-ramtest
+name: odin-6.18-k8-build
 
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  LLVM: "1"
+  LLVM_IAS: "1"
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
-      - name: Checkout Odin kernel source
+      - name: Checkout Odin 6.18 K8 candidate source
         uses: actions/checkout@v4
         with:
-          ref: odin-6.18-exp
+          ref: odin-6.18-k8-readonly
           fetch-depth: 1
 
-      - name: Stage local Odin K8 build inputs
-        uses: actions/download-artifact@v4
-        with:
-          name: odin-k8-build-inputs
-          path: .
-
-      - name: Verify private local-input artifact
+      - name: Reconstruct K8 FTS firmware from repository secrets
         shell: bash
         env:
-          ODIN_K8_INPUTS_SHA256: ${{ secrets.ODIN_K8_INPUTS_SHA256 }}
+          FW_PART_1: ${{ secrets.ODIN_K8_FTB_B64_1 }}
+          FW_PART_2: ${{ secrets.ODIN_K8_FTB_B64_2 }}
+          FW_PART_3: ${{ secrets.ODIN_K8_FTB_B64_3 }}
+          FW_PART_4: ${{ secrets.ODIN_K8_FTB_B64_4 }}
+          FW_PART_5: ${{ secrets.ODIN_K8_FTB_B64_5 }}
+          FW_PART_6: ${{ secrets.ODIN_K8_FTB_B64_6 }}
+          FW_PART_7: ${{ secrets.ODIN_K8_FTB_B64_7 }}
+          FW_PART_8: ${{ secrets.ODIN_K8_FTB_B64_8 }}
+          FW_PART_9: ${{ secrets.ODIN_K8_FTB_B64_9 }}
+          FW_PART_10: ${{ secrets.ODIN_K8_FTB_B64_10 }}
+          FW_PART_11: ${{ secrets.ODIN_K8_FTB_B64_11 }}
         run: |
           set -euo pipefail
-          test -n "$ODIN_K8_INPUTS_SHA256"
-          actual="$(find odin_k8_build_inputs -type f ! -path '*/__pycache__/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
-          test "$actual" = "$ODIN_K8_INPUTS_SHA256"
+          test -n "$FW_PART_1" && test -n "$FW_PART_2" && test -n "$FW_PART_3" && test -n "$FW_PART_4"
+          test -n "$FW_PART_5" && test -n "$FW_PART_6" && test -n "$FW_PART_7" && test -n "$FW_PART_8"
+          test -n "$FW_PART_9" && test -n "$FW_PART_10" && test -n "$FW_PART_11"
+          mkdir -p prebuilts/firmware/odin
+          printf '%s%s%s%s%s%s%s%s%s%s%s' "$FW_PART_1" "$FW_PART_2" "$FW_PART_3" "$FW_PART_4" "$FW_PART_5" "$FW_PART_6" "$FW_PART_7" "$FW_PART_8" "$FW_PART_9" "$FW_PART_10" "$FW_PART_11" | base64 -d > prebuilts/firmware/odin/st_fts_k8.ftb
+          test "$(stat -c %s prebuilts/firmware/odin/st_fts_k8.ftb)" = 124072
+          echo "dedfe0fd65d0801d2d7a557f6d87d01fa1fe6d341494a565f28fa623d5144c79  prebuilts/firmware/odin/st_fts_k8.ftb" | sha256sum -c -
 
-      - name: Install toolchain dependencies
+      - name: Install build dependencies
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev libdw-dev liblz4-tool pahole llvm lld zlib1g-dev cpio python3
 
-      - name: Check out boot image header v3 tooling
-        uses: actions/checkout@v4
-        with:
-          repository: osm0sis/Android-Image-Kitchen
-          path: AIK
-
-      - name: Stage K8 firmware input
-        shell: bash
+      - name: Apply and statically audit zero-flash K8 driver patch
         run: |
           set -euo pipefail
-          mkdir -p prebuilts/firmware/odin
-          test -f odin_k8_build_inputs/prebuilts/firmware/odin/st_fts_k8.ftb
-          cp odin_k8_build_inputs/prebuilts/firmware/odin/st_fts_k8.ftb prebuilts/firmware/odin/st_fts_k8.ftb
+          git apply --check tools/odin-k8/odin_k8_readonly.patch
+          git apply tools/odin-k8/odin_k8_readonly.patch
+          python3 tools/odin-k8/verify_odin_k8_readonly_paths.py .
 
-      - name: Stage and validate local candidate scripts and DWC3 files
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f odin_k8_build_inputs/verify_odin_k8_config.py
-          test -f odin_k8_build_inputs/make_odin_k8_ramboot.py
-          test -f odin_k8_build_inputs/verify_odin_k8_readonly_paths.py
-          test -f odin_k8_build_inputs/device-input/boot.img
-          cp odin_k8_build_inputs/verify_odin_k8_config.py .
-          cp odin_k8_build_inputs/make_odin_k8_ramboot.py .
-          cp odin_k8_build_inputs/verify_odin_k8_readonly_paths.py .
-          cp -a odin_k8_build_inputs/device-input .
-          cp odin_k8_build_inputs/odin_k8_readonly.patch .
-
-      - name: Apply authenticated Odin K8 read-only driver patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f odin_k8_build_inputs/odin_k8_readonly.patch
-          git apply --check odin_k8_build_inputs/odin_k8_readonly.patch
-          git apply odin_k8_build_inputs/odin_k8_readonly.patch
-          python3 verify_odin_k8_readonly_paths.py .
-
-      - name: Verify K8 firmware input
-        run: |
-          set -euo pipefail
-          test "$(stat -c %s prebuilts/firmware/odin/st_fts_k8.ftb)" = 124072
-          echo "dedfe0fd65d0801d2d7a557f6d87d01fa1fe6d341494a565f28fa623d5144c79  prebuilts/firmware/odin/st_fts_k8.ftb" | sha256sum -c -
-
-      - name: Restore upstream 6.18 DWC3 source and add Odin compatible
+      - name: Add Odin compatible to upstream 6.18 QCOM DWC3 glue
         run: |
           set -euo pipefail
           grep -q '{ .compatible = "qcom,snps-dwc3" },' drivers/usb/dwc3/dwc3-qcom.c
@@ -87,10 +67,9 @@ jobs:
           sed -i '/{ .compatible = "qcom,snps-dwc3" },/a\	{ .compatible = "qcom,dwc-usb3-msm" },' drivers/usb/dwc3/dwc3-qcom.c
           grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
 
-      - name: Configure Odin board, K8 FTS and USB
+      - name: Configure Odin K8 read-only and USB
         run: |
           set -euo pipefail
-          export ARCH=arm64 LLVM=1 LLVM_IAS=1
           mkdir -p out
           make O=out odin_defconfig
           ./scripts/config --file out/.config --disable CONFIG_WERROR
@@ -121,26 +100,23 @@ jobs:
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
           make O=out olddefconfig
-          python3 verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
+          python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
-        run: |
-          set -euo pipefail
-          export ARCH=arm64 LLVM=1 LLVM_IAS=1
-          make O=out -j"$(nproc)" Image Image.gz modules
+        run: make O=out -j"$(nproc)" Image.gz modules
 
-      - name: Package stock-ramdisk RAM boot image
+      - name: Validate and upload kernel artifacts
         run: |
           set -euo pipefail
+          python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb out/arch/arm64/boot/Image.gz
           mkdir -p artifact
-          python3 make_odin_k8_ramboot.py out/arch/arm64/boot/Image.gz device-input/boot.img prebuilts/firmware/odin/st_fts_k8.ftb artifact/boot_odin_k8_ramtest.img
-          python3 verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb out/arch/arm64/boot/Image.gz
+          cp out/arch/arm64/boot/Image.gz artifact/Image.gz
           cp out/.config artifact/kernel.config
           cat out/include/config/kernel.release > artifact/kernel.release
-          sha256sum artifact/boot_odin_k8_ramtest.img artifact/kernel.config artifact/kernel.release > artifact/SHA256SUMS
+          sha256sum artifact/Image.gz artifact/kernel.config artifact/kernel.release > artifact/SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
-          name: odin-6.18-k8-ramtest-${{ github.run_number }}
+          name: odin-6.18-k8-kernel-${{ github.run_number }}
           path: artifact/*
           retention-days: 14
