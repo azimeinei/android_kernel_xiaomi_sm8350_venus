@@ -79,6 +79,10 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
           ./scripts/config --file out/.config --enable CONFIG_INPUT
           ./scripts/config --file out/.config --enable CONFIG_INPUT_TOUCHSCREEN
+          ./scripts/config --file out/.config --enable CONFIG_SPI
+          ./scripts/config --file out/.config --enable CONFIG_SPI_MASTER
+          ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
+          ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE
@@ -119,6 +123,10 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY
           ./scripts/config --file out/.config --enable CONFIG_INPUT
           ./scripts/config --file out/.config --enable CONFIG_INPUT_TOUCHSCREEN
+          ./scripts/config --file out/.config --enable CONFIG_SPI
+          ./scripts/config --file out/.config --enable CONFIG_SPI_MASTER
+          ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
+          ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
           ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
