@@ -1,0 +1,199 @@
+--- a/drivers/input/touchscreen/fts_spi/Kconfig
++++ b/drivers/input/touchscreen/fts_spi/Kconfig
+@@ -32,3 +32,13 @@
+ 	  Automatic flash retries, CRC recovery and calibration writes are
+ 	  skipped. Raw-mode requests requiring a firmware replacement are
+ 	  rejected. Explicit maintenance interfaces remain available.
++
++config TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY
++	bool "Odin K8 read-only firmware validation"
++	depends on TOUCHSCREEN_ST_FTS_V521_SPI
++	default n
++	help
++	  Disable every FTS flash/programming path while validating the Odin K8
++	  controller with a temporary kernel. The firmware is checked and sensing
++	  is initialized, but the controller's nonvolatile memory is never erased
++	  or programmed. Keep this enabled for fastboot boot experiments.
+--- a/drivers/input/touchscreen/fts_spi/fts.c
++++ b/drivers/input/touchscreen/fts_spi/fts.c
+@@ -240,6 +240,13 @@
+ 	int ret, mode[2];
+ 	char path[101];
+ 	struct fts_ts_info *info = dev_get_drvdata(dev);
++
++	if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) {
++		dev_warn(info->dev,
++			 "firmware update rejected: Odin K8 read-only validation mode\n");
++		info->fwupdate_stat = ERROR_OP_NOT_ALLOW;
++		return -EOPNOTSUPP;
++	}
+ 
+ 	/* by default(if not specified by the user) set the force = 0 and keep_cx to 1 */
+ 	mode[0] = 0;
+@@ -2699,9 +2706,10 @@
+ 		return -EAGAIN;
+ 
+ #ifdef TOUCH_THP_FW
+-	/* A raw-mode request must not silently replace the K2 controller FW. */
+-	if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2) &&
+-	    !IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE) &&
++	/* Raw mode must not silently replace controller FW in validation mode. */
++	if ((IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2) &&
++	     !IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE) ||
++	     IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) &&
+ 	    ((en && !fts_info->enable_thp_fw && fts_info->board->thp_fw_name) ||
+ 	     (!en && fts_info->enable_thp_fw))) {
+ 		dev_warn_ratelimited(fts_info->dev,
+@@ -5126,8 +5134,9 @@
+ #endif
+ 
+ 	/* Cover both deferred work and FW_UPDATE_ON_PROBE, including CRC repair. */
+-	if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2) &&
+-	    !IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE))
++	if ((IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2) &&
++	     !IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE)) ||
++	    IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY))
+ 		return fts_fw_verify_existing(info, fw_name);
+ 
+ 	logError(1, "%s Fw Auto Update is starting... \n", tag);
+--- a/drivers/input/touchscreen/fts_spi/fts_proc.c
++++ b/drivers/input/touchscreen/fts_spi/fts_proc.c
+@@ -1365,6 +1365,10 @@
+ #endif
+ 
+ 		case CMD_FLASHUNLOCK:
++			if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) {
++				res = ERROR_OP_NOT_ALLOW;
++				break;
++			}
+ 			res = flash_unlock();
+ 			if (res < OK) {
+ 				logError(1,
+@@ -1399,6 +1403,11 @@
+ 			break;
+ 
+ 		case CMD_FLASHPROCEDURE:
++			if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) {
++				res = ERROR_OP_NOT_ALLOW;
++				logError(1, "%s K8 read-only mode rejects flash procedure\n", tag);
++				break;
++			}
+ 			if (numberParam == 3) {
+ 				logError(0,
+ 					 "%s Starting Flashing Procedure... \n",
+@@ -1423,6 +1432,11 @@
+ 			break;
+ 
+ 		case CMD_FLASHERASEUNLOCK:
++			if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) {
++				res = ERROR_OP_NOT_ALLOW;
++				logError(1, "%s K8 read-only mode rejects flash erase unlock\n", tag);
++				break;
++			}
+ 			res = flash_erase_unlock();
+ 			if (res < OK) {
+ 				logError(0,
+@@ -1436,6 +1450,10 @@
+ 			break;
+ 
+ 		case CMD_FLASHERASEPAGE:
++			if (IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)) {
++				res = ERROR_OP_NOT_ALLOW;
++				break;
++			}
+ 			if (numberParam == 2) {	/* need to pass: keep_cx */
+ 				logError(1, "%s Reading FW File...\n", tag);
+ 				res = readFwFile(info->board->default_fw_name, &fw,
+--- a/drivers/input/touchscreen/fts_spi/fts_lib/ftsFlash.c
++++ b/drivers/input/touchscreen/fts_spi/fts_lib/ftsFlash.c
+@@ -187,6 +187,11 @@
+ 	Firmware fw;
+ 	int res;
+ 
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	/* K8 validation must never reach read/erase/program flash commands. */
++	return ERROR_FLASH_PROCEDURE | ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	fw.data = NULL;
+ 	logError(0, "%s Reading Fw file...\n", tag);
+ 	res = readFwFile(path, &fw, keep_cx);
+@@ -575,6 +580,10 @@
+ 	u8 cmd1[6] = { FTS_CMD_HW_REG_W, 0x20, 0x00, 0x00, FLASH_AUTOPOWERDOWN_ENABLE_CODE0,
+ 			FLASH_AUTOPOWERDOWN_ENABLE_CODE1 };
+ 
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	logError(0, "%s Command enable uvlo ...\n", tag);
+ 	if (fts_write(cmd, ARRAY_SIZE(cmd)) < OK) {
+ 		logError(1, "%s flash_enable_uvlo_autopowerdown: ERROR %08X\n", tag, ERROR_BUS_W);
+@@ -603,6 +612,10 @@
+ 	u8 cmd1[6] = { FTS_CMD_HW_REG_W, 0x20, 0x00, 0x00, FLASH_UNLOCK_CODE2,
+ 		      FLASH_UNLOCK_CODE3 };
+ 
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	logError(0, "%s Command unlock ...\n", tag);
+ 	if (fts_write(cmd, ARRAY_SIZE(cmd)) < OK) {
+ 		logError(1, "%s flash_unlock: ERROR %08X\n", tag, ERROR_BUS_W);
+@@ -628,6 +641,10 @@
+ 	u8 cmd[6] = { FTS_CMD_HW_REG_W,		0x20,	      0x00,
+ 		      0x00,
+ 		      FLASH_ERASE_UNLOCK_CODE0, FLASH_ERASE_UNLOCK_CODE1 };
++
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
+ 
+ 	logError(0, "%s Try to erase unlock flash...\n", tag);
+ 
+@@ -651,6 +668,10 @@
+ {
+ 	int status;
+ 
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	u8 cmd1[6] = { FTS_CMD_HW_REG_W,      0x20,	 0x00,	    0x00,
+ 		       FLASH_ERASE_CODE0 + 1, 0x00 };
+ 	u8 cmd[6] = { FTS_CMD_HW_REG_W,	 0x20,	0x00,  0x00,
+@@ -695,6 +716,11 @@
+ int flash_erase_page_by_page(ErasePage keep_cx, Firmware *fw)
+ {
+ 	u8 status, i = 0;
++
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	u8 flash_cx_start_page = FLASH_CX_PAGE_START;
+ 	u8 flash_cx_end_page = FLASH_CX_PAGE_END;
+ 	u8 flash_panel_start_page = FLASH_PANEL_PAGE_START;
+@@ -829,6 +855,10 @@
+ int start_flash_dma(void)
+ {
+ 	int status;
++
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	return ERROR_FLASH_BURN_FAILED;
++#endif
+ 
+ #ifdef SALIXP
+ 	u8 cmd[12] = { FLASH_CMD_WRITE_REGISTER, 0x20, 0x00, 0x00,
+@@ -1018,6 +1048,11 @@
+ {
+ 	int res;
+ 
++#if IS_ENABLED(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY)
++	/* Defense in depth: also block callers that bypass flashProcedure(). */
++	return ERROR_FLASH_BURN_FAILED;
++#endif
++
+ 	if (!force_burn) {
+ 		for (res = EXTERNAL_RELEASE_INFO_SIZE - 1; res >= 0; res--)
+ 			if (fw.externalRelease[res] !=
