@@ -1,0 +1,122 @@
+name: odin-6.18-k8-build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  LLVM: "1"
+  LLVM_IAS: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Checkout Odin 6.18 K8 candidate source
+        uses: actions/checkout@v4
+        with:
+          ref: odin-6.18-k8-readonly
+          fetch-depth: 1
+
+      - name: Reconstruct K8 FTS firmware from repository secrets
+        shell: bash
+        env:
+          FW_PART_1: ${{ secrets.ODIN_K8_FTB_B64_1 }}
+          FW_PART_2: ${{ secrets.ODIN_K8_FTB_B64_2 }}
+          FW_PART_3: ${{ secrets.ODIN_K8_FTB_B64_3 }}
+          FW_PART_4: ${{ secrets.ODIN_K8_FTB_B64_4 }}
+          FW_PART_5: ${{ secrets.ODIN_K8_FTB_B64_5 }}
+          FW_PART_6: ${{ secrets.ODIN_K8_FTB_B64_6 }}
+          FW_PART_7: ${{ secrets.ODIN_K8_FTB_B64_7 }}
+          FW_PART_8: ${{ secrets.ODIN_K8_FTB_B64_8 }}
+          FW_PART_9: ${{ secrets.ODIN_K8_FTB_B64_9 }}
+          FW_PART_10: ${{ secrets.ODIN_K8_FTB_B64_10 }}
+          FW_PART_11: ${{ secrets.ODIN_K8_FTB_B64_11 }}
+        run: |
+          set -euo pipefail
+          test -n "$FW_PART_1" && test -n "$FW_PART_2" && test -n "$FW_PART_3" && test -n "$FW_PART_4"
+          test -n "$FW_PART_5" && test -n "$FW_PART_6" && test -n "$FW_PART_7" && test -n "$FW_PART_8"
+          test -n "$FW_PART_9" && test -n "$FW_PART_10" && test -n "$FW_PART_11"
+          mkdir -p prebuilts/firmware/odin
+          printf '%s%s%s%s%s%s%s%s%s%s%s' "$FW_PART_1" "$FW_PART_2" "$FW_PART_3" "$FW_PART_4" "$FW_PART_5" "$FW_PART_6" "$FW_PART_7" "$FW_PART_8" "$FW_PART_9" "$FW_PART_10" "$FW_PART_11" | base64 -d > prebuilts/firmware/odin/st_fts_k8.ftb
+          test "$(stat -c %s prebuilts/firmware/odin/st_fts_k8.ftb)" = 124072
+          echo "dedfe0fd65d0801d2d7a557f6d87d01fa1fe6d341494a565f28fa623d5144c79  prebuilts/firmware/odin/st_fts_k8.ftb" | sha256sum -c -
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev libdw-dev liblz4-tool pahole llvm lld zlib1g-dev cpio python3
+
+      - name: Apply and statically audit zero-flash K8 driver patch
+        run: |
+          set -euo pipefail
+          git apply --check tools/odin-k8/odin_k8_readonly.patch
+          git apply tools/odin-k8/odin_k8_readonly.patch
+          python3 tools/odin-k8/verify_odin_k8_readonly_paths.py .
+
+      - name: Add Odin compatible to upstream 6.18 QCOM DWC3 glue
+        run: |
+          set -euo pipefail
+          grep -q '{ .compatible = "qcom,snps-dwc3" },' drivers/usb/dwc3/dwc3-qcom.c
+          grep -q '{ .compatible = "qcom,dwc3" },' drivers/usb/dwc3/dwc3-qcom-legacy.c
+          sed -i '/{ .compatible = "qcom,snps-dwc3" },/a\	{ .compatible = "qcom,dwc-usb3-msm" },' drivers/usb/dwc3/dwc3-qcom.c
+          grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
+
+      - name: Configure Odin K8 read-only and USB
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          make O=out odin_defconfig
+          ./scripts/config --file out/.config --disable CONFIG_WERROR
+          ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
+          ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI_ODIN
+          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI
+          ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2
+          ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE
+          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY
+          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
+          ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_DUAL_ROLE
+          ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
+          ./scripts/config --file out/.config --disable CONFIG_USB_DWC3_MSM
+          ./scripts/config --file out/.config --enable CONFIG_USB_GADGET
+          ./scripts/config --file out/.config --enable CONFIG_USB_CONFIGFS
+          ./scripts/config --file out/.config --enable CONFIG_USB_CONFIGFS_F_FS
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS
+          ./scripts/config --file out/.config --enable CONFIG_USB_FUNCTIONFS_GENERIC
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HS
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
+          ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
+          ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+          ./scripts/config --file out/.config --enable CONFIG_FW_LOADER
+          ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
+          ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
+          make O=out olddefconfig
+          python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
+
+      - name: Build Image.gz
+        run: make O=out -j"$(nproc)" Image.gz modules
+
+      - name: Validate and upload kernel artifacts
+        run: |
+          set -euo pipefail
+          python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb out/arch/arm64/boot/Image.gz
+          mkdir -p artifact
+          cp out/arch/arm64/boot/Image.gz artifact/Image.gz
+          cp out/.config artifact/kernel.config
+          cat out/include/config/kernel.release > artifact/kernel.release
+          sha256sum artifact/Image.gz artifact/kernel.config artifact/kernel.release > artifact/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odin-6.18-k8-kernel-${{ github.run_number }}
+          path: artifact/*
+          retention-days: 14
