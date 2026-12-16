@@ -54,11 +54,16 @@ def main(root: Path) -> None:
     # Qualcomm SDE uses the panel blank notifier ABI retained under a Venus
     # board guard. Odin shares this Qualcomm panel notification interface.
     drm_panel_h = root / "include/drm/drm_panel.h"
-    replace_once(
-        drm_panel_h,
-        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#include <linux/notifier.h>\n",
-        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include <linux/notifier.h>\n",
-    )
+    panel_text = drm_panel_h.read_text(encoding="utf-8")
+    panel_venus = "#ifdef CONFIG_MACH_XIAOMI_VENUS"
+    panel_odin = "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)"
+    if panel_venus in panel_text:
+        n = panel_text.count(panel_venus)
+        if n != 2:
+            raise SystemExit(f"expected two Venus guards in {drm_panel_h}, got {n}")
+        drm_panel_h.write_text(panel_text.replace(panel_venus, panel_odin), encoding="utf-8", newline="")
+    elif panel_text.count(panel_odin) != 3:
+        raise SystemExit(f"expected Odin-aware DRM panel guards in {drm_panel_h}")
 
     # The audio Makefile unconditionally imports Android prebuilt Lahaina
     # autoconfig for any Lahaina ARCH, overriding the selected final .config
@@ -97,13 +102,6 @@ def main(root: Path) -> None:
         hooks_c,
         "#include <trace/hooks/rwsem.h>\n",
         "#include <trace/hooks/rwsem.h>\n#include <trace/hooks/sched.h>\n",
-    )
-
-    drm_panel_h = root / "include/drm/drm_panel.h"
-    replace_once(
-        drm_panel_h,
-        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#include <linux/notifier.h>\n",
-        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include <linux/notifier.h>\n",
     )
 
     core_h = root / "drivers/usb/dwc3/core.h"
