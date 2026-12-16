@@ -74,6 +74,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_ARCH_QCOM
           ./scripts/config --file out/.config --enable CONFIG_ARCH_LAHAINA
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
+          ./scripts/config --file out/.config --enable CONFIG_TRACEPOINTS
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI
           ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
           ./scripts/config --file out/.config --enable CONFIG_INPUT
@@ -84,6 +85,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
+          ./scripts/config --file out/.config --enable CONFIG_TRACEPOINTS
           ./scripts/config --file out/.config --enable CONFIG_IIO
           ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
           ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
@@ -126,6 +128,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_ARCH_QCOM
           ./scripts/config --file out/.config --enable CONFIG_ARCH_LAHAINA
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
+          ./scripts/config --file out/.config --enable CONFIG_TRACEPOINTS
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI_ODIN
           ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
@@ -158,6 +161,8 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
+          # Regenerate include/generated/autoconf.h after final overrides.
+          make O=out olddefconfig
           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
