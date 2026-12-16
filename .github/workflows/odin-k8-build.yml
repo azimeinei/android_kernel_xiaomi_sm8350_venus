@@ -73,6 +73,7 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_WERROR
           ./scripts/config --file out/.config --enable CONFIG_ARCH_QCOM
           ./scripts/config --file out/.config --enable CONFIG_ARCH_LAHAINA
+          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI
           ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
           ./scripts/config --file out/.config --enable CONFIG_INPUT
@@ -82,6 +83,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
+          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_IIO
           ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
           ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
@@ -123,6 +125,7 @@ jobs:
           # dependency resolution, then verify the exact final file used by CI.
           ./scripts/config --file out/.config --enable CONFIG_ARCH_QCOM
           ./scripts/config --file out/.config --enable CONFIG_ARCH_LAHAINA
+          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI
           ./scripts/config --file out/.config --enable CONFIG_MACH_XIAOMI_ODIN
           ./scripts/config --file out/.config --disable CONFIG_MACH_XIAOMI_VENUS
@@ -137,6 +140,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
+          ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_IIO
           ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
           ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
