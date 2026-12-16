@@ -66,6 +66,14 @@ jobs:
           grep -q '{ .compatible = "qcom,dwc3" },' drivers/usb/dwc3/dwc3-qcom-legacy.c
           sed -i '/{ .compatible = "qcom,snps-dwc3" },/a\	{ .compatible = "qcom,dwc-usb3-msm" },' drivers/usb/dwc3/dwc3-qcom.c
           grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
+          # Vendor debug code refers to EOPF, absent from the imported core enum.
+          grep -q 'DWC3_DEVICE_EVENT_EOPF' drivers/usb/dwc3/debug.h
+          grep -q 'DWC3_DEVICE_EVENT_EOPF' drivers/usb/dwc3/core.h || \
+            sed -i '/#define DWC3_DEVICE_EVENT_SOF[[:space:]]\+7/a #define DWC3_DEVICE_EVENT_EOPF\t8' drivers/usb/dwc3/core.h
+          # The vendor tree has no tracepoint with this name; guard the call so
+          # K8 compiles while preserving DWC3 role-setting behavior.
+          grep -q 'trace_dwc3_set_prtcap' drivers/usb/dwc3/core.c
+          sed -i 's/^[[:space:]]*trace_dwc3_set_prtcap(mode);/\t\/\* trace hook unavailable in this tree \*\//' drivers/usb/dwc3/core.c
 
       - name: Configure Odin K8 read-only and USB
         run: |
