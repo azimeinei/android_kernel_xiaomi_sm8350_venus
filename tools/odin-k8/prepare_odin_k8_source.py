@@ -20,6 +20,25 @@ def main(root: Path) -> None:
         'config MACH_XIAOMI_VENUS\n\tbool "Xiaomi Mi 11 (venus) platform"\n\tdepends on MACH_XIAOMI && ARCH_LAHAINA\n\thelp\n\t  Enable device-specific integration for the Xiaomi Mi 11 (venus).\n\nconfig MACH_XIAOMI_ODIN\n\tbool "Xiaomi MIX 4 (odin) platform"\n\tdepends on MACH_XIAOMI && ARCH_LAHAINA\n\thelp\n\t  Enable device-specific integration for Xiaomi MIX 4 (odin).\n',
     )
 
+    # VIDC is optional for touch/USB validation and uses pre-6.18 V4L2 ioctl
+    # members. Keep required display/audio techpack, but omit this optional
+    # video codec subtree only for Odin's temporary validation kernel.
+    video_mk = root / "techpack/video/Makefile"
+    replace_once(
+        video_mk,
+        "obj-y +=msm/\n",
+        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-y +=msm/\nendif\n",
+    )
+
+    # KernelSU's source is incomplete in this checkout (missing generated UAPI
+    # headers). It is not needed for boot/touch/USB validation.
+    drivers_mk = root / "drivers/Makefile"
+    replace_once(
+        drivers_mk,
+        "obj-$(CONFIG_KSU) += kernelsu/\n",
+        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_KSU) += kernelsu/\nendif\n",
+    )
+
     soc_h = root / "include/sound/soc.h"
     soc_text = soc_h.read_text(encoding="utf-8")
     guard = "#ifdef CONFIG_MACH_XIAOMI_VENUS"
@@ -31,6 +50,15 @@ def main(root: Path) -> None:
         soc_h.write_text(soc_text.replace(guard, odin_guard), encoding="utf-8", newline="")
     elif soc_text.count(odin_guard) != 3:
         raise SystemExit(f"expected three Odin-aware audio guards in {soc_h}")
+
+    # Qualcomm SDE uses the panel blank notifier ABI retained under a Venus
+    # board guard. Odin shares this Qualcomm panel notification interface.
+    drm_panel_h = root / "include/drm/drm_panel.h"
+    replace_once(
+        drm_panel_h,
+        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#include <linux/notifier.h>\n",
+        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include <linux/notifier.h>\n",
+    )
 
     # The audio Makefile unconditionally imports Android prebuilt Lahaina
     # autoconfig for any Lahaina ARCH, overriding the selected final .config
@@ -69,6 +97,13 @@ def main(root: Path) -> None:
         hooks_c,
         "#include <trace/hooks/rwsem.h>\n",
         "#include <trace/hooks/rwsem.h>\n#include <trace/hooks/sched.h>\n",
+    )
+
+    drm_panel_h = root / "include/drm/drm_panel.h"
+    replace_once(
+        drm_panel_h,
+        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#include <linux/notifier.h>\n",
+        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include <linux/notifier.h>\n",
     )
 
     core_h = root / "drivers/usb/dwc3/core.h"
