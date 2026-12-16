@@ -81,6 +81,13 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_SPI_MASTER
           ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
+          ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
+          ./scripts/config --file out/.config --enable CONFIG_IIO
+          ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
+          ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE
@@ -105,6 +112,8 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
+          ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
           ./scripts/config --file out/.config --enable CONFIG_FW_LOADER
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
@@ -127,6 +136,13 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_SPI_MASTER
           ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
+          ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
+          ./scripts/config --file out/.config --enable CONFIG_IIO
+          ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
+          ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
           ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
@@ -134,6 +150,8 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
+          ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
