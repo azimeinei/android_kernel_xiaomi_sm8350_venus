@@ -59,8 +59,8 @@ def main(root: Path) -> None:
     panel_odin = "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)"
     if panel_venus in panel_text:
         n = panel_text.count(panel_venus)
-        if n != 2:
-            raise SystemExit(f"expected two Venus guards in {drm_panel_h}, got {n}")
+        if n != 3:
+            raise SystemExit(f"expected three Venus guards in {drm_panel_h}, got {n}")
         drm_panel_h.write_text(panel_text.replace(panel_venus, panel_odin), encoding="utf-8", newline="")
     elif panel_text.count(panel_odin) != 3:
         raise SystemExit(f"expected Odin-aware DRM panel guards in {drm_panel_h}")
