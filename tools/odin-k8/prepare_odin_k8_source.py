@@ -21,11 +21,21 @@ def main(root: Path) -> None:
     )
 
     soc_h = root / "include/sound/soc.h"
-    replace_once(
-        soc_h,
-        "#ifdef CONFIG_MACH_XIAOMI_VENUS\nstruct soc_multi_mixer_control {",
-        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\nstruct soc_multi_mixer_control {", 
-    )
+    soc_text = soc_h.read_text(encoding="utf-8")
+    guard = "#ifdef CONFIG_MACH_XIAOMI_VENUS"
+    odin_guard = "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)"
+    if guard in soc_text:
+        n = soc_text.count(guard)
+        if n != 3:
+            raise SystemExit(f"expected three Venus guards in {soc_h}, got {n}")
+        soc_h.write_text(soc_text.replace(guard, odin_guard), encoding="utf-8", newline="")
+    elif soc_text.count(odin_guard) != 3:
+        raise SystemExit(f"expected three Odin-aware audio guards in {soc_h}")
+
+    # The Lahaina debug_ipc object belongs to another vendor DWC3 layout;
+    # this candidate deliberately builds the modern upstream core instead.
+    dwc3_mk = root / "drivers/usb/dwc3/Makefile"
+    replace_once(dwc3_mk, "dwc3-y += debug_ipc.o\n", "# dwc3-y += debug_ipc.o  # incompatible with the upstream core layout\n")
 
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
