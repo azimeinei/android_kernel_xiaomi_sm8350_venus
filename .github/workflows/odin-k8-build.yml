@@ -96,7 +96,6 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2
           ./scripts/config --file out/.config --disable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K8_READONLY
-          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
           ./scripts/config --file out/.config --enable CONFIG_USB_DWC3
@@ -151,7 +150,6 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
-          ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
           ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
           ./scripts/config --file out/.config --disable CONFIG_USB_DWC3_MSM
