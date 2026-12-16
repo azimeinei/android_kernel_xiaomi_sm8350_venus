@@ -37,6 +37,15 @@ def main(root: Path) -> None:
     dwc3_mk = root / "drivers/usb/dwc3/Makefile"
     replace_once(dwc3_mk, "dwc3-y += debug_ipc.o\n", "# dwc3-y += debug_ipc.o  # incompatible with the upstream core layout\n")
 
+    # WALT registers Android scheduler vendor hooks; this tree's central
+    # CREATE_TRACE_POINTS unit omitted sched.h, leaving those APIs undeclared.
+    hooks_c = root / "drivers/android/vendor_hooks.c"
+    replace_once(
+        hooks_c,
+        "#include <trace/hooks/rwsem.h>\n",
+        "#include <trace/hooks/rwsem.h>\n#include <trace/hooks/sched.h>\n",
+    )
+
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
         core_h,
