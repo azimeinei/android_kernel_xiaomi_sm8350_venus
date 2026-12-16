@@ -62,23 +62,13 @@ jobs:
       - name: Add Odin compatible to upstream 6.18 QCOM DWC3 glue
         run: |
           set -euo pipefail
-          grep -q '{ .compatible = "qcom,snps-dwc3" },' drivers/usb/dwc3/dwc3-qcom.c
-          grep -q '{ .compatible = "qcom,dwc3" },' drivers/usb/dwc3/dwc3-qcom-legacy.c
-          sed -i '/{ .compatible = "qcom,snps-dwc3" },/a\	{ .compatible = "qcom,dwc-usb3-msm" },' drivers/usb/dwc3/dwc3-qcom.c
-          grep -q 'qcom,dwc-usb3-msm' drivers/usb/dwc3/dwc3-qcom.c
-          # Vendor debug code refers to EOPF, absent from the imported core enum.
-          grep -q 'DWC3_DEVICE_EVENT_EOPF' drivers/usb/dwc3/debug.h
-          grep -q 'DWC3_DEVICE_EVENT_EOPF' drivers/usb/dwc3/core.h || \
-            sed -i '/#define DWC3_DEVICE_EVENT_SOF[[:space:]]\+7/a #define DWC3_DEVICE_EVENT_EOPF\t8' drivers/usb/dwc3/core.h
-          # The vendor tree has no tracepoint with this name; guard the call so
-          # K8 compiles while preserving DWC3 role-setting behavior.
-          grep -q 'trace_dwc3_set_prtcap' drivers/usb/dwc3/core.c
-          sed -i 's/^[[:space:]]*trace_dwc3_set_prtcap(mode);/\t\/\* trace hook unavailable in this tree \*\//' drivers/usb/dwc3/core.c
+          python3 tools/odin-k8/prepare_odin_k8_source.py .
 
       - name: Configure Odin K8 read-only and USB
         run: |
           set -euo pipefail
           mkdir -p out
+          # K8 board symbol is now defined by the guarded source-preparation step.
           make O=out odin_defconfig
           ./scripts/config --file out/.config --disable CONFIG_WERROR
           ./scripts/config --file out/.config --enable CONFIG_ARCH_QCOM
@@ -113,6 +103,8 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --enable CONFIG_FW_LOADER
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
@@ -142,6 +134,8 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE st_fts_k8.ftb
           ./scripts/config --file out/.config --set-str CONFIG_EXTRA_FIRMWARE_DIR prebuilts/firmware/odin
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
