@@ -32,6 +32,22 @@ def main(root: Path) -> None:
     elif soc_text.count(odin_guard) != 3:
         raise SystemExit(f"expected three Odin-aware audio guards in {soc_h}")
 
+    # The audio Makefile unconditionally imports Android prebuilt Lahaina
+    # autoconfig for any Lahaina ARCH, overriding the selected final .config
+    # (including optional IIO/WCD937 components) and force-including macros.
+    # For this in-tree build, let Kconfig be the sole source of configuration.
+    audio_mk = root / "techpack/audio/Makefile"
+    replace_once(
+        audio_mk,
+        "ifeq ($(CONFIG_ARCH_LAHAINA), y)\ninclude $(srctree)/techpack/audio/config/lahainaauto.conf\nendif\n",
+        "# Odin K8 in-tree build uses the generated .config, not vendor auto.conf.\n",
+    )
+    replace_once(
+        audio_mk,
+        "ifeq ($(CONFIG_ARCH_LAHAINA), y)\nLINUXINCLUDE    += \\\n                -include $(srctree)/techpack/audio/config/lahainaautoconf.h\nendif\n",
+        "# Do not force-include vendor Lahaina autoconf in the K8 in-tree build.\n",
+    )
+
     # The Lahaina debug_ipc object belongs to another vendor DWC3 layout;
     # this candidate deliberately builds the modern upstream core instead.
     dwc3_mk = root / "drivers/usb/dwc3/Makefile"
