@@ -1,5 +1,6 @@
 """Apply small, checked Odin K8 compatibility edits before kernel build."""
 from pathlib import Path
+import re
 
 
 def replace_once(path: Path, old: str, new: str) -> None:
@@ -43,16 +44,10 @@ def main(root: Path) -> None:
 
     # KernelSU's source is incomplete in this checkout (missing generated UAPI
     # headers). It is not needed for boot/touch/USB validation.
-    # Provide only the notifier registration ABI required by FTS while the
-    # legacy display techpack is intentionally excluded from this validation
-    # image. It does not fabricate display events or alter touch hardware.
-    fts_mk = root / "drivers/input/touchscreen/fts_spi/Makefile"
-    replace_once(
-        fts_mk,
-        "\t\t\tfts_proc.o \\\n\t\t\tfts.o\n",
-        "\t\t\tfts_proc.o \\\n\t\t\tfts_display_stub.o \\\n\t\t\tfts.o\n",
-    )
-    stub_dst = root / "drivers/input/touchscreen/fts_spi/fts_display_stub.c"
+    # Provide notifier symbols globally because multiple built-in touch drivers
+    # reference the display notifier ABI. This no-event shim keeps registration
+    # functional without fabricating screen transitions.
+    stub_dst = root / "drivers/odin_k8_display_stub.c"
     stub_src = Path(__file__).with_name("odin-display-stub.c")
     stub_text = stub_src.read_text(encoding="utf-8")
     if stub_dst.exists():
@@ -60,6 +55,13 @@ def main(root: Path) -> None:
             raise SystemExit(f"unexpected existing display shim content: {stub_dst}")
     else:
         stub_dst.write_text(stub_text, encoding="utf-8", newline="")
+    drivers_mk_global = root / "drivers/Makefile"
+    driver_text = drivers_mk_global.read_text(encoding="utf-8")
+    if "obj-$(CONFIG_MACH_XIAOMI_ODIN) += odin_k8_display_stub.o" not in driver_text:
+        driver_text, n = re.subn(r"(?m)^obj-y\s+\+= platform/\s*$", lambda m: m.group(0) + "\nobj-$(CONFIG_MACH_XIAOMI_ODIN) += odin_k8_display_stub.o", driver_text, count=1)
+        if n != 1:
+            raise SystemExit(f"could not insert Odin display shim in {drivers_mk_global}")
+        drivers_mk_global.write_text(driver_text, encoding="utf-8", newline="")
 
     drivers_mk = root / "drivers/Makefile"
     replace_once(
