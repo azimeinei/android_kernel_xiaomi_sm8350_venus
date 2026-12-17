@@ -162,6 +162,10 @@ jobs:
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           # Regenerate include/generated/autoconf.h after final overrides.
           make O=out olddefconfig
+          # CONFIG_KSU is an external vendor make variable, not a Kconfig
+          # symbol; clear it after olddefconfig so drivers/Makefile skips the
+          # incomplete KernelSU subtree present in this source archive.
+          ./scripts/config --file out/.config --disable CONFIG_KSU
           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
