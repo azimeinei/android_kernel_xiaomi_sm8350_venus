@@ -107,6 +107,13 @@ def main(root: Path) -> None:
         "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#define qcom_scm_assign_mem venus_scm_assign_mem\n",
     )
 
+    qcom_scm_c = root / "drivers/firmware/qcom/qcom_scm.c"
+    replace_once(
+        qcom_scm_c,
+        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#include \"qcom_scm_venus.h\"\n",
+        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include \"qcom_scm_venus.h\"\n",
+    )
+
     # The Venus-specific SCM extensions are also used on Odin; select this
     # object once for either board so common SCM symbols are not duplicated.
     scm_mk = root / "drivers/firmware/qcom/Makefile"
