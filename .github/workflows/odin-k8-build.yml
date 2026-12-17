@@ -93,8 +93,8 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
-           ./scripts/config --enable CONFIG_ANDROID_BINDER_IPC
-           ./scripts/config --enable CONFIG_ANDROID_BINDERFS
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_FTRACE
@@ -134,8 +134,8 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
-          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
-          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
+           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
           ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
           ./scripts/config --file out/.config --enable CONFIG_FW_LOADER
@@ -169,8 +169,8 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_IIO_TRIGGER
           ./scripts/config --file out/.config --disable CONFIG_MIUS_IIO
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
-          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
-          ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
+           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
+           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --enable CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
           ./scripts/config --file out/.config --enable CONFIG_USB_DWC3_QCOM
           ./scripts/config --file out/.config --disable CONFIG_USB_DWC3_MSM
