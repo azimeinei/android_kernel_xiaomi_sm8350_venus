@@ -20,24 +20,47 @@ def main(root: Path) -> None:
         'config MACH_XIAOMI_VENUS\n\tbool "Xiaomi Mi 11 (venus) platform"\n\tdepends on MACH_XIAOMI && ARCH_LAHAINA\n\thelp\n\t  Enable device-specific integration for the Xiaomi Mi 11 (venus).\n\nconfig MACH_XIAOMI_ODIN\n\tbool "Xiaomi MIX 4 (odin) platform"\n\tdepends on MACH_XIAOMI && ARCH_LAHAINA\n\thelp\n\t  Enable device-specific integration for Xiaomi MIX 4 (odin).\n',
     )
 
-    # The complete Qualcomm techpack is an old vendor snapshot (V4L2, DRM and
-    # ASoC APIs no longer match this 6.18 core). For this Odin input-validation
-    # kernel, build mainline subsystems plus the Odin FTS and USB glue only.
-    # This deliberately omits the vendor display/audio/video techpack.
+    # Avoid linking the legacy Qualcomm techpack into this isolated K8
+    # validation image. Its display/audio/video snapshots use stale APIs; the
+    # FTS driver gets a minimal no-event notifier shim below.
     arm64_mk = root / "arch/arm64/Makefile"
     arm64_text = arm64_mk.read_text(encoding="utf-8")
     generic_techpack = "# The Lahaina BSP requires the Qualcomm techpack (display/audio/camera/etc).\nifeq ($(CONFIG_ARCH_LAHAINA),y)\ndrivers-y += techpack/\nendif\n"
-    prior_odin_techpack = "# Odin K8 6.18 validation omits incompatible legacy vendor techpacks.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
-    odin_techpack = "# Odin K8 read-only validation omits incompatible legacy techpack.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
+    odin_techpack = "# Odin K8 temporary validation omits the incompatible legacy techpack.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
+    prior_techpack = "# Odin K8 6.18 validation omits incompatible legacy vendor techpacks.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
+    prior_techpack_2 = "# Odin K8 read-only validation omits incompatible legacy techpack.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
+    prior_techpack_3 = "# Odin K8 temporary validation omits the incompatible legacy techpack.\nifeq ($(CONFIG_ARCH_LAHAINA),y)\nifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\ndrivers-y += techpack/\nendif\nendif\n"
     if generic_techpack in arm64_text:
         arm64_mk.write_text(arm64_text.replace(generic_techpack, odin_techpack, 1), encoding="utf-8", newline="")
-    elif prior_odin_techpack in arm64_text:
-        arm64_mk.write_text(arm64_text.replace(prior_odin_techpack, odin_techpack, 1), encoding="utf-8", newline="")
+    elif prior_techpack in arm64_text:
+        arm64_mk.write_text(arm64_text.replace(prior_techpack, odin_techpack, 1), encoding="utf-8", newline="")
+    elif prior_techpack_2 in arm64_text:
+        arm64_mk.write_text(arm64_text.replace(prior_techpack_2, odin_techpack, 1), encoding="utf-8", newline="")
+    elif prior_techpack_3 in arm64_text:
+        arm64_mk.write_text(arm64_text.replace(prior_techpack_3, odin_techpack, 1), encoding="utf-8", newline="")
     elif odin_techpack not in arm64_text:
-        raise SystemExit(f"expected Lahaina techpack rule in {arm64_mk}")
+        raise SystemExit(f"expected Lahaina techpack selector in {arm64_mk}")
 
     # KernelSU's source is incomplete in this checkout (missing generated UAPI
     # headers). It is not needed for boot/touch/USB validation.
+    # Provide only the notifier registration ABI required by FTS while the
+    # legacy display techpack is intentionally excluded from this validation
+    # image. It does not fabricate display events or alter touch hardware.
+    fts_mk = root / "drivers/input/touchscreen/fts_spi/Makefile"
+    replace_once(
+        fts_mk,
+        "\t\t\tfts_proc.o \\\n\t\t\tfts.o\n",
+        "\t\t\tfts_proc.o \\\n\t\t\tfts_display_stub.o \\\n\t\t\tfts.o\n",
+    )
+    stub_dst = root / "drivers/input/touchscreen/fts_spi/fts_display_stub.c"
+    stub_src = Path(__file__).with_name("odin-display-stub.c")
+    stub_text = stub_src.read_text(encoding="utf-8")
+    if stub_dst.exists():
+        if stub_dst.read_text(encoding="utf-8") != stub_text:
+            raise SystemExit(f"unexpected existing display shim content: {stub_dst}")
+    else:
+        stub_dst.write_text(stub_text, encoding="utf-8", newline="")
+
     drivers_mk = root / "drivers/Makefile"
     replace_once(
         drivers_mk,
@@ -71,6 +94,15 @@ def main(root: Path) -> None:
         audio_mk,
         "ifeq ($(CONFIG_ARCH_LAHAINA), y)\nLINUXINCLUDE    += \\\n                -include $(srctree)/techpack/audio/config/lahainaautoconf.h\nendif\n",
         "# Do not force-include vendor Lahaina autoconf in the K8 in-tree build.\n",
+    )
+
+    # The Venus-specific SCM extensions are also used by the same Qualcomm
+    # board family on Odin; include them for the newly defined Odin symbol.
+    scm_mk = root / "drivers/firmware/qcom/Makefile"
+    replace_once(
+        scm_mk,
+        "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\n",
+        "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\nqcom-scm-$(CONFIG_MACH_XIAOMI_ODIN) += qcom_scm_venus.o\n",
     )
 
     # The Lahaina debug_ipc object belongs to another vendor DWC3 layout;
