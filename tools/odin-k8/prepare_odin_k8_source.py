@@ -187,11 +187,24 @@ def main(root: Path) -> None:
     serial_mk = root / "drivers/tty/serial/Makefile"
     serial_text = serial_mk.read_text(encoding="utf-8")
     serial_old = "obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o\n"
-    serial_new = "obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o msm_geni_serial_console.o\nobj-$(CONFIG_SERIAL_EARLYCON) += msm_geni_serial_console_early.o\n"
+    serial_new = "obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o msm_geni_serial_console.o\n"
     if serial_old in serial_text:
         serial_mk.write_text(serial_text.replace(serial_old, serial_new, 1), encoding="utf-8", newline="")
     elif serial_new not in serial_text:
         raise SystemExit(f"expected GENI serial object rule in {serial_mk}")
+    geni_console_c = root / "drivers/tty/serial/msm_geni_serial_console.c"
+    geni_text = geni_console_c.read_text(encoding="utf-8")
+    for old, new in (
+        ("writel_relaxed_no_log(value, (base + offset));", "writel_relaxed(value, (base + offset));"),
+        ("return readl_relaxed_no_log(base + offset);", "return readl_relaxed(base + offset);"),
+        ("static void geni_write_reg_nolog_earlycon(", "static void geni_write_reg_nolog_earlycon("),
+        ("static void msm_geni_serial_wr_char(struct uart_port *uport, int ch)", "static void msm_geni_serial_wr_char(struct uart_port *uport, unsigned char ch)"),
+    ):
+        if old in geni_text:
+            geni_text = geni_text.replace(old, new, 1)
+    if "writel_relaxed_no_log(value," in geni_text or "readl_relaxed_no_log(base" in geni_text:
+        raise SystemExit(f"GENI early console no-log accessor patch failed in {geni_console_c}")
+    geni_console_c.write_text(geni_text, encoding="utf-8", newline="")
 
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
