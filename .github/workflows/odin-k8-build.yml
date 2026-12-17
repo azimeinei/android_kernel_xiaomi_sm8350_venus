@@ -91,6 +91,9 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_SCSI
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_CRYPTO_QTI
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
@@ -288,7 +291,10 @@ jobs:
            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
            ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
            ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
-          python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
+           # Resolve dependencies after enabling stock UFS/RPMh drivers; the
+           # final verifier must inspect the actual Kconfig-consistent file.
+           make O=out olddefconfig
+           python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
         run: make O=out -j"$(nproc)" Image.gz modules
