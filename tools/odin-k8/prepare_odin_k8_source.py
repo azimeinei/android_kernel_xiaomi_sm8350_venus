@@ -155,6 +155,13 @@ def main(root: Path) -> None:
         "#include <trace/hooks/rwsem.h>\n",
     )
 
+    qcom_scm_c = root / "drivers/firmware/qcom/qcom_scm.c"
+    replace_once(
+        qcom_scm_c,
+        "\telse if (mode == VENUS_SCM_NORETRY && __get_convention() != SMC_CONVENTION_LEGACY)\n\t\tret = scm_smc_call_noretry(dev, &desc, __get_convention(), &res);\n",
+        "\telse if (mode == VENUS_SCM_NORETRY && __get_convention() != SMC_CONVENTION_LEGACY)\n\t\tret = qcom_scm_call(dev, &desc, &res);\n",
+    )
+
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
         core_h,
