@@ -87,6 +87,10 @@ jobs:
            # the device's stock kernel: UFS PHY, RPMh, SMEM, GENI UART and
            # Android binder are needed before vendor modules/userspace load.
            ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QGKI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
@@ -150,6 +154,10 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
            ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
            ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QGKI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
