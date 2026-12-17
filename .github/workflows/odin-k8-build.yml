@@ -308,7 +308,17 @@ jobs:
            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
             ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
             ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
-            for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
+             # Preserve the QTI host extension after dependency resolution.
+             ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
+             ./scripts/config --file out/.config --enable CONFIG_GENERIC_MSI_IRQ
+             ./scripts/config --file out/.config --enable CONFIG_QGKI
+             ./scripts/config --file out/.config --enable CONFIG_SCSI
+             ./scripts/config --file out/.config --enable CONFIG_SCSI_DMA
+             ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
+             ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
+             ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+             ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+             for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
               echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
             # Resolve dependencies after enabling stock UFS/RPMh drivers; the
