@@ -96,10 +96,14 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
            ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
-           ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
-           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
-           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
-           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+            ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
+            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
+            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
+            ./scripts/config --file out/.config --enable CONFIG_QGKI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_CRYPTO_QTI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI_HALF_SAMPLING
