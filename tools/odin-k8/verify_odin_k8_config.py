@@ -73,7 +73,7 @@ for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD9
 if auto_values is not None:
     for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD937X', 'CONFIG_SND_SOC_WCD937X_SLAVE'):
         if auto_values.get(key) == 'y':
-        raise SystemExit(f'vendor auto.conf re-enabled incompatible option: {key}')
+            raise SystemExit(f'vendor auto.conf re-enabled incompatible option: {key}')
 for key in ('CONFIG_ARM64_VA_BITS_52', 'CONFIG_ARM64_LPA2', 'CONFIG_ARM64_PA_BITS_52'):
     if values.get(key) == 'y':
         raise SystemExit(f'Odin stock MMU contract forbids 52-bit/LPA2 option: {key}')
