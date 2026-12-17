@@ -78,22 +78,24 @@ def main(root: Path) -> None:
     dwc3_mk = root / "drivers/usb/dwc3/Makefile"
     replace_once(dwc3_mk, "dwc3-y += debug_ipc.o\n", "# dwc3-y += debug_ipc.o  # incompatible with the upstream core layout\n")
 
-    # WALT registers Android scheduler vendor hooks. This tree's central
-    # CREATE_TRACE_POINTS unit omits sched.h, and vendor_hooks.h hides the
-    # registration declarations unless ANDROID_VENDOR_HOOKS is already in the
-    # generated config. Expose declarations whenever tracepoints are available;
-    # the actual providers remain gated by CONFIG_ANDROID_VENDOR_HOOKS.
+    # Android scheduler hooks are defined by kernel/sched/vendor_hooks.c. The
+    # WALT source should reference those declarations without redefining hooks.
     hooks_header = root / "include/trace/hooks/vendor_hooks.h"
-    replace_once(
-        hooks_header,
-        "#if defined(CONFIG_TRACEPOINTS) && defined(CONFIG_ANDROID_VENDOR_HOOKS)\n",
-        "#if defined(CONFIG_TRACEPOINTS)\n",
-    )
+    hooks_text = hooks_header.read_text(encoding="utf-8")
+    generic_hook_guard = "#if defined(CONFIG_TRACEPOINTS)\n"
+    specific_hook_guard = "#if defined(CONFIG_TRACEPOINTS) && defined(CONFIG_ANDROID_VENDOR_HOOKS)\n"
+    if specific_hook_guard in hooks_text:
+        pass
+    elif hooks_text.count(generic_hook_guard) >= 1:
+        hooks_header.write_text(hooks_text.replace(generic_hook_guard, specific_hook_guard, 1), encoding="utf-8", newline="")
+    else:
+        raise SystemExit(f"expected vendor hook config guard in {hooks_header}")
+
     hooks_c = root / "drivers/android/vendor_hooks.c"
     replace_once(
         hooks_c,
-        "#include <trace/hooks/rwsem.h>\n",
         "#include <trace/hooks/rwsem.h>\n#include <trace/hooks/sched.h>\n",
+        "#include <trace/hooks/rwsem.h>\n",
     )
 
     core_h = root / "drivers/usb/dwc3/core.h"
