@@ -4,19 +4,39 @@ from pathlib import Path
 import re
 import sys
 
-config_only = len(sys.argv) == 4 and sys.argv[3] == '--config-only'
-if len(sys.argv) not in (3,4):
-    raise SystemExit('usage: verify_odin_k8_config.py <kernel.config> <st_fts_k8.ftb> [Image.gz|--config-only]')
+args = sys.argv[3:]
+config_only = '--config-only' in args
+if len(sys.argv) < 3:
+    raise SystemExit('usage: verify_odin_k8_config.py <kernel.config> <st_fts_k8.ftb> [Image.gz] [--config-only] [--auto-conf PATH]')
 config_path, fw_path = map(Path, sys.argv[1:3])
-image_path = None if config_only else (Path(sys.argv[3]) if len(sys.argv)==4 else None)
-config_text = config_path.read_text(encoding='utf-8', errors='replace')
-values = {}
-for line in config_text.splitlines():
-    line = line.strip()
-    if line.startswith('# CONFIG_') and line.endswith(' is not set'):
-        values[line[2:].split()[0]] = 'n'
-    elif line.startswith('CONFIG_') and '=' in line:
-        key,val = line.split('=',1); values[key]=val.strip()
+if '--auto-conf' in args:
+    auto_idx = args.index('--auto-conf')
+    if auto_idx + 1 >= len(args):
+        raise SystemExit('--auto-conf requires a path')
+    auto_path = Path(args[auto_idx + 1])
+    del args[auto_idx:auto_idx + 2]
+else:
+    auto_path = None
+args = [arg for arg in args if arg != '--config-only']
+if config_only and args:
+    raise SystemExit('do not provide Image.gz together with --config-only')
+if len(args) > 1:
+    raise SystemExit('unexpected extra arguments')
+image_path = None if config_only else (Path(args[0]) if args else None)
+
+def parse_config(path):
+    values = {}
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        line = line.strip()
+        if line.startswith('# CONFIG_') and line.endswith(' is not set'):
+            values[line[2:].split()[0]] = 'n'
+        elif line.startswith('CONFIG_') and '=' in line:
+            key, val = line.split('=', 1)
+            values[key] = val.strip()
+    return values
+
+values = parse_config(config_path)
+auto_values = parse_config(auto_path) if auto_path else None
 
 required_y = [
     'CONFIG_ARCH_QCOM', 'CONFIG_ARCH_LAHAINA', 'CONFIG_MACH_XIAOMI',
@@ -44,6 +64,15 @@ if values.get('CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE') == 'y':
     raise SystemExit('K2 automatic update must be off for Odin K8 candidate')
 if values.get('CONFIG_USB_DWC3_MSM') == 'y':
     raise SystemExit('legacy USB_DWC3_MSM must be off for Odin K8 candidate')
+if values.get('CONFIG_KSU') == 'y':
+    raise SystemExit('KernelSU must be off in the minimal Odin K8 validation candidate')
+for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD937X', 'CONFIG_SND_SOC_WCD937X_SLAVE'):
+    if values.get(key) == 'y':
+        raise SystemExit(f'incompatible optional vendor subsystem must be off: {key}')
+if auto_values is not None:
+    for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD937X', 'CONFIG_SND_SOC_WCD937X_SLAVE'):
+        if auto_values.get(key) == 'y':
+            raise SystemExit(f'vendor auto.conf re-enabled incompatible option: {key}')
 if values.get('CONFIG_USB_FUNCTIONFS') != 'y' or values.get('CONFIG_USB_FUNCTIONFS_GENERIC') != 'y':
     raise SystemExit('FunctionFS and FunctionFS_GENERIC must both be enabled for ADB gadget')
 
