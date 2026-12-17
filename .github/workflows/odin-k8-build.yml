@@ -328,9 +328,10 @@ jobs:
               for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
               echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
-            # Resolve dependencies after enabling stock UFS/RPMh drivers; the
-            # final verifier must inspect the actual Kconfig-consistent file.
-            make O=out olddefconfig
+             # Keep final board overrides intact: olddefconfig would discard
+             # vendor-only symbols not represented in this source Kconfig.
+             # syncconfig regenerates autoconf from the final selected .config.
+             make O=out syncconfig
              for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI CONFIG_QTI_CRYPTO_COMMON CONFIG_QTI_HW_KEY_MANAGER; do
               echo "POST_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
