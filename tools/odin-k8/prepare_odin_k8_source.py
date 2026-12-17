@@ -98,6 +98,15 @@ def main(root: Path) -> None:
         "# Do not force-include vendor Lahaina autoconf in the K8 in-tree build.\n",
     )
 
+    # Share Venus's private SCM entrypoint aliases with Odin, so the extension
+    # implementation does not collide with generic qcom_scm.c symbol names.
+    scm_h = root / "include/linux/qcom_scm.h"
+    replace_once(
+        scm_h,
+        "#ifdef CONFIG_MACH_XIAOMI_VENUS\n#define qcom_scm_assign_mem venus_scm_assign_mem\n",
+        "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#define qcom_scm_assign_mem venus_scm_assign_mem\n",
+    )
+
     # The Venus-specific SCM extensions are also used on Odin; select this
     # object once for either board so common SCM symbols are not duplicated.
     scm_mk = root / "drivers/firmware/qcom/Makefile"
