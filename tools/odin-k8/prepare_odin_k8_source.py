@@ -172,6 +172,15 @@ def main(root: Path) -> None:
         "\telse if (mode == VENUS_SCM_NORETRY && __get_convention() != SMC_CONVENTION_LEGACY)\n\t\tret = qcom_scm_call(dev, &desc, &res);\n",
     )
 
+    # The Xiaomi thermal message helper assumes vendor-only symbols omitted
+    # with the legacy display stack; keep it out of the Odin validation build.
+    thermal_mk = root / "drivers/thermal/Makefile"
+    replace_once(
+        thermal_mk,
+        "obj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\n",
+        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\nendif\n",
+    )
+
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
         core_h,
