@@ -52,6 +52,7 @@ required_y = [
     'CONFIG_USB_GADGET', 'CONFIG_USB_CONFIGFS', 'CONFIG_USB_CONFIGFS_F_FS',
     'CONFIG_USB_DWC3', 'CONFIG_USB_DWC3_DUAL_ROLE', 'CONFIG_USB_DWC3_QCOM',
     'CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2',
+    'CONFIG_ARM64_VA_BITS_39', 'CONFIG_ARM64_PA_BITS_48',
 ]
 for key in required_y:
     print(f'{key}={values.get(key,"MISSING")}')
@@ -72,7 +73,10 @@ for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD9
 if auto_values is not None:
     for key in ('CONFIG_MIUS_IIO', 'CONFIG_SND_SOC_WCD9XXX_V2', 'CONFIG_SND_SOC_WCD937X', 'CONFIG_SND_SOC_WCD937X_SLAVE'):
         if auto_values.get(key) == 'y':
-            raise SystemExit(f'vendor auto.conf re-enabled incompatible option: {key}')
+        raise SystemExit(f'vendor auto.conf re-enabled incompatible option: {key}')
+for key in ('CONFIG_ARM64_VA_BITS_52', 'CONFIG_ARM64_LPA2', 'CONFIG_ARM64_PA_BITS_52'):
+    if values.get(key) == 'y':
+        raise SystemExit(f'Odin stock MMU contract forbids 52-bit/LPA2 option: {key}')
 if values.get('CONFIG_USB_FUNCTIONFS') != 'y' or values.get('CONFIG_USB_FUNCTIONFS_GENERIC') != 'y':
     raise SystemExit('FunctionFS and FunctionFS_GENERIC must both be enabled for ADB gadget')
 
