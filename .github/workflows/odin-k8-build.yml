@@ -229,7 +229,11 @@ jobs:
           # CONFIG_KSU is an external vendor make variable, not a Kconfig
           # symbol; clear it after olddefconfig so drivers/Makefile skips the
           # incomplete KernelSU subtree present in this source archive.
-           ./scripts/config --file out/.config --disable CONFIG_KSU
+            ./scripts/config --file out/.config --disable CONFIG_KSU
+            ./scripts/config --file out/.config --enable CONFIG_QGKI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
            ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
