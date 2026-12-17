@@ -318,13 +318,20 @@ jobs:
              ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
              ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
              ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
-             for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
+              ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
+              ./scripts/config --file out/.config --enable CONFIG_GENERIC_MSI_IRQ
+              ./scripts/config --file out/.config --enable CONFIG_QGKI
+              ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+              ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+              ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
+              ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
+              for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
               echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
             # Resolve dependencies after enabling stock UFS/RPMh drivers; the
             # final verifier must inspect the actual Kconfig-consistent file.
             make O=out olddefconfig
-            for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI; do
+             for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI CONFIG_QTI_CRYPTO_COMMON CONFIG_QTI_HW_KEY_MANAGER; do
               echo "POST_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
            python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
