@@ -95,6 +95,30 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_CRYPTO_QTI
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI_HALF_SAMPLING
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_FIXED_VOLTAGE
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_QTI_FIXED_VOLTAGE
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_QPNP_AMOLED
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_REFGEN
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_STUB
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_PROXY_CONSUMER
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_MSM
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_QCOM_SPMI_PMIC
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_LAHAINA
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SPMI_TEMP_ALARM
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_IPCC
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMHPD
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_LAHAINA
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_BCM_VOTER
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_QOS
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_FTRACE
@@ -194,6 +218,39 @@ jobs:
           # symbol; clear it after olddefconfig so drivers/Makefile skips the
           # incomplete KernelSU subtree present in this source archive.
            ./scripts/config --file out/.config --disable CONFIG_KSU
+           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+           ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_CRYPTO_QTI
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI_HALF_SAMPLING
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_FIXED_VOLTAGE
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_QTI_FIXED_VOLTAGE
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_QPNP_AMOLED
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_REFGEN
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_STUB
+           ./scripts/config --file out/.config --enable CONFIG_REGULATOR_PROXY_CONSUMER
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_MSM
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_QCOM_SPMI_PMIC
+           ./scripts/config --file out/.config --enable CONFIG_PINCTRL_LAHAINA
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SPMI_TEMP_ALARM
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_IPCC
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMHPD
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_LAHAINA
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_BCM_VOTER
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_INTERCONNECT_QCOM_QOS
            ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
