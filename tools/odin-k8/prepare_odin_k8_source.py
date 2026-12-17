@@ -98,14 +98,21 @@ def main(root: Path) -> None:
         "# Do not force-include vendor Lahaina autoconf in the K8 in-tree build.\n",
     )
 
-    # The Venus-specific SCM extensions are also used by the same Qualcomm
-    # board family on Odin; include them for the newly defined Odin symbol.
+    # The Venus-specific SCM extensions are also used on Odin; select this
+    # object once for either board so common SCM symbols are not duplicated.
     scm_mk = root / "drivers/firmware/qcom/Makefile"
-    replace_once(
-        scm_mk,
-        "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\n",
-        "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\nqcom-scm-$(CONFIG_MACH_XIAOMI_ODIN) += qcom_scm_venus.o\n",
-    )
+    scm_text = scm_mk.read_text(encoding="utf-8")
+    legacy_scm_pair = "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\nqcom-scm-$(CONFIG_MACH_XIAOMI_ODIN) += qcom_scm_venus.o\n"
+    old_scm = "qcom-scm-$(CONFIG_MACH_XIAOMI_VENUS) += qcom_scm_venus.o\n"
+    new_scm = "qcom-scm-$(if $(filter y,$(CONFIG_MACH_XIAOMI_VENUS) $(CONFIG_MACH_XIAOMI_ODIN)),y) += qcom_scm_venus.o\n"
+    if legacy_scm_pair in scm_text:
+        scm_text = scm_text.replace(legacy_scm_pair, new_scm, 1)
+    elif old_scm in scm_text:
+        scm_text = scm_text.replace(old_scm, new_scm, 1)
+    elif new_scm not in scm_text:
+        raise SystemExit(f"unexpected SCM board extension in {scm_mk}")
+    scm_text = scm_text.replace("qcom-scm-$(CONFIG_MACH_XIAOMI_ODIN) += qcom_scm_venus.o\n", "")
+    scm_mk.write_text(scm_text, encoding="utf-8", newline="")
 
     # The Lahaina debug_ipc object belongs to another vendor DWC3 layout;
     # this candidate deliberately builds the modern upstream core instead.
