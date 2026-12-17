@@ -97,7 +97,10 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+           ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
            ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+           ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
+           ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
             ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
             ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
@@ -166,9 +169,12 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_PLATFORM
            ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
-           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
-           ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
-           ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+            ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
+            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+            ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
+            ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+            ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
+            ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
            ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
@@ -224,16 +230,27 @@ jobs:
            # not emit LPA2/52-bit page-table assumptions into the 6.18 Image.
            ./scripts/config --file out/.config --disable CONFIG_ARM64_VA_BITS_52
            ./scripts/config --file out/.config --enable CONFIG_ARM64_VA_BITS_39
-           ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
-           ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
-           ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
+            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
+             ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
+             ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
+            ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
+            ./scripts/config --file out/.config --enable CONFIG_GENERIC_MSI_IRQ
+            ./scripts/config --file out/.config --enable CONFIG_QGKI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_DMA
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
+            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_CRYPTO_QTI
            # Regenerate include/generated/autoconf.h after final overrides.
            make O=out olddefconfig
           # CONFIG_KSU is an external vendor make variable, not a Kconfig
           # symbol; clear it after olddefconfig so drivers/Makefile skips the
            # incomplete KernelSU subtree present in this source archive.
-           ./scripts/config --file out/.config --disable CONFIG_KSU
-           ./scripts/config --file out/.config --enable CONFIG_QGKI
+            ./scripts/config --file out/.config --disable CONFIG_KSU
+            # These prerequisites are dropped by olddefconfig unless restored
+            # after dependency changes; QCOM UFS depends on RESET_CONTROLLER.
+            ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
+            ./scripts/config --file out/.config --enable CONFIG_GENERIC_MSI_IRQ
+            ./scripts/config --file out/.config --enable CONFIG_QGKI
            ./scripts/config --file out/.config --enable CONFIG_SCSI
            ./scripts/config --file out/.config --enable CONFIG_SCSI_DMA
            ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD
@@ -291,7 +308,7 @@ jobs:
            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
             ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
             ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
-            for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI; do
+            for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
               echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
             # Resolve dependencies after enabling stock UFS/RPMh drivers; the
