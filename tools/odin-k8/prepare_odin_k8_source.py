@@ -114,6 +114,16 @@ def main(root: Path) -> None:
         "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)\n#include \"qcom_scm_venus.h\"\n",
     )
 
+    # Odin and Venus share the Lahaina RPMh ABI. The generic mainline RPMh
+    # implementation in this vendor tree collides with the old public RPMh
+    # prototypes, while the vendor lahaina-rpmh backend matches the device ABI.
+    rpmh_mk = root / "drivers/soc/qcom/Makefile"
+    replace_once(
+        rpmh_mk,
+        "ifeq ($(CONFIG_MACH_XIAOMI_VENUS),y)\nobj-$(CONFIG_QCOM_RPMH) += lahaina-rpmh/\n",
+        "ifneq ($(filter y,$(CONFIG_MACH_XIAOMI_VENUS) $(CONFIG_MACH_XIAOMI_ODIN)),)\nobj-$(CONFIG_QCOM_RPMH) += lahaina-rpmh/\n",
+    )
+
     # The Venus-specific SCM extensions are also used on Odin; select this
     # object once for either board so common SCM symbols are not duplicated.
     scm_mk = root / "drivers/firmware/qcom/Makefile"
