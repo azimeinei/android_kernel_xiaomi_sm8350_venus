@@ -289,11 +289,17 @@ jobs:
            ./scripts/config --file out/.config --disable CONFIG_ARM64_VA_BITS_52
            ./scripts/config --file out/.config --enable CONFIG_ARM64_VA_BITS_39
            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
-           ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
-           ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
-           # Resolve dependencies after enabling stock UFS/RPMh drivers; the
-           # final verifier must inspect the actual Kconfig-consistent file.
-           make O=out olddefconfig
+            ./scripts/config --file out/.config --disable CONFIG_ARM64_PA_BITS_52
+            ./scripts/config --file out/.config --enable CONFIG_ARM64_PA_BITS_48
+            for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI; do
+              echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
+            done
+            # Resolve dependencies after enabling stock UFS/RPMh drivers; the
+            # final verifier must inspect the actual Kconfig-consistent file.
+            make O=out olddefconfig
+            for sym in CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFS_CRYPTO_QTI; do
+              echo "POST_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
+            done
            python3 tools/odin-k8/verify_odin_k8_config.py out/.config prebuilts/firmware/odin/st_fts_k8.ftb --config-only
 
       - name: Build Image.gz
