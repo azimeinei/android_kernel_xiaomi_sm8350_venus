@@ -82,7 +82,19 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_SPI
           ./scripts/config --file out/.config --enable CONFIG_SPI_MASTER
           ./scripts/config --file out/.config --enable CONFIG_MSM_GENI_SE
-          ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
+           ./scripts/config --file out/.config --enable CONFIG_SPI_MSM_GENI
+           # Keep the early boot-critical Lahaina drivers built in, matching
+           # the device's stock kernel: UFS PHY, RPMh, SMEM, GENI UART and
+           # Android binder are needed before vendor modules/userspace load.
+           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
+           ./scripts/config --enable CONFIG_ANDROID_BINDER_IPC
+           ./scripts/config --enable CONFIG_ANDROID_BINDERFS
           ./scripts/config --file out/.config --enable CONFIG_SCHED_WALT
           ./scripts/config --file out/.config --enable CONFIG_ANDROID_VENDOR_HOOKS
           ./scripts/config --file out/.config --enable CONFIG_FTRACE
@@ -112,7 +124,16 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_USB_HSIC
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QMP_USB
           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_QUSB2
-          ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+           ./scripts/config --file out/.config --enable CONFIG_F2FS_UNFAIR_RWSEM
+           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD937X_SLAVE
           ./scripts/config --file out/.config --disable CONFIG_SND_SOC_WCD9XXX_V2
@@ -173,6 +194,14 @@ jobs:
           # symbol; clear it after olddefconfig so drivers/Makefile skips the
           # incomplete KernelSU subtree present in this source archive.
            ./scripts/config --file out/.config --disable CONFIG_KSU
+           ./scripts/config --file out/.config --enable CONFIG_PHY_QCOM_UFS
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_COMMAND_DB
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_RPMH
+           ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
+           ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
+           ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
+           ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDERFS
            ./scripts/config --file out/.config --disable CONFIG_ARM64_VA_BITS_52
            ./scripts/config --file out/.config --enable CONFIG_ARM64_VA_BITS_39
            ./scripts/config --file out/.config --disable CONFIG_ARM64_LPA2
