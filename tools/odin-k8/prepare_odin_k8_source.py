@@ -181,6 +181,18 @@ def main(root: Path) -> None:
         "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\nendif\n",
     )
 
+    # Link the Qualcomm GENI early-console registration table. This source is
+    # present in the checkout but omitted from its Makefile, so earlycon= on
+    # the Odin bootargs otherwise produces no UART output before panic/reboot.
+    serial_mk = root / "drivers/tty/serial/Makefile"
+    serial_text = serial_mk.read_text(encoding="utf-8")
+    serial_old = "obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o\n"
+    serial_new = "obj-$(CONFIG_SERIAL_MSM_GENI) += msm_geni_serial.o msm_geni_serial_console.o\nobj-$(CONFIG_SERIAL_EARLYCON) += msm_geni_serial_console_early.o\n"
+    if serial_old in serial_text:
+        serial_mk.write_text(serial_text.replace(serial_old, serial_new, 1), encoding="utf-8", newline="")
+    elif serial_new not in serial_text:
+        raise SystemExit(f"expected GENI serial object rule in {serial_mk}")
+
     core_h = root / "drivers/usb/dwc3/core.h"
     replace_once(
         core_h,
