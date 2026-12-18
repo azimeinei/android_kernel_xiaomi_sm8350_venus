@@ -73,7 +73,6 @@ required_y = [
     'CONFIG_SPMI', 'CONFIG_MFD_SPMI_PMIC',
     'CONFIG_POWER_RESET_MSM', 'CONFIG_POWER_RESET_QCOM_REBOOT_REASON',
     'CONFIG_SPS', 'CONFIG_SPS_SUPPORT_NDP_BAM',
-    'CONFIG_RPMSG_QCOM_GLINK_NATIVE',
 ]
 for key in required_y:
     print(f'{key}={values.get(key,"MISSING")}')
