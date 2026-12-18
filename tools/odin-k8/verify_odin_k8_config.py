@@ -76,8 +76,10 @@ required_y = [
 for key in required_y:
     print(f'{key}={values.get(key,"MISSING")}')
     if values.get(key)!='y': raise SystemExit(f'required config missing: {key}')
-if values.get('CONFIG_MACH_XIAOMI_VENUS') == 'y':
-    raise SystemExit('wrong board enabled: CONFIG_MACH_XIAOMI_VENUS=y')
+    if values.get('CONFIG_MACH_XIAOMI_VENUS') == 'y':
+        raise SystemExit('wrong board enabled: CONFIG_MACH_XIAOMI_VENUS=y')
+    if values.get('CONFIG_ARM64_BTI_KERNEL') == 'y':
+        raise SystemExit('stock-compatible PE header requires CONFIG_ARM64_BTI_KERNEL disabled')
 if values.get('CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2') == 'y':
     raise SystemExit('wrong touch variant enabled: K2 option must be off for Odin K8')
 if values.get('CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_K2_AUTO_UPDATE') == 'y':
