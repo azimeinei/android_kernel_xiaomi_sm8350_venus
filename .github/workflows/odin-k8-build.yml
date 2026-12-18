@@ -116,7 +116,17 @@ jobs:
              ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_MSM
              ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE
              ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE_DEFAULT
-             ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_REBOOT_REASON
+                ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_REBOOT_REASON
+                # Stock SM8350 early platform communication/interrupt drivers.
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_PDC
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_WDT_CORE
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_SOCINFO
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_SMP2P
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_SMSM
+                ./scripts/config --file out/.config --enable CONFIG_MSM_QMP
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_GLINK
+                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_NATIVE
+                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_SMEM
              ./scripts/config --file out/.config --enable CONFIG_I2C_MSM_GENI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
             ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
