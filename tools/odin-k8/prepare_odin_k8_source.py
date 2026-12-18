@@ -245,6 +245,19 @@ def main(root: Path) -> None:
     if gcc_new not in gcc_text:
         replace_once(gcc_sm8350_c, gcc_old, gcc_new)
 
+    # system_pm.c now updates the PDC wakeup compare value unconditionally;
+    # its matching arch-timer MMIO accessor was guarded for Venus only. Odin
+    # has the same architectural timer layout and needs that implementation.
+    arch_timer_mmio = root / "drivers/clocksource/arm_arch_timer_mmio.c"
+    timer_text = arch_timer_mmio.read_text(encoding="utf-8")
+    timer_old = "#ifdef CONFIG_MACH_XIAOMI_VENUS"
+    timer_new = "#if defined(CONFIG_MACH_XIAOMI_VENUS) || defined(CONFIG_MACH_XIAOMI_ODIN)"
+    if timer_new not in timer_text:
+        count = timer_text.count(timer_old)
+        if count != 2:
+            raise SystemExit(f"expected two Venus timer guards in {arch_timer_mmio}, got {count}")
+        arch_timer_mmio.write_text(timer_text.replace(timer_old, timer_new), encoding="utf-8", newline="")
+
     # The Xiaomi thermal message helper assumes vendor-only symbols omitted
     # with the legacy display stack; keep it out of the Odin validation build.
     thermal_mk = root / "drivers/thermal/Makefile"
