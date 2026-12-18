@@ -186,28 +186,47 @@ def main(root: Path) -> None:
     if desc_added not in cc_common_h.read_text(encoding="utf-8"):
         replace_once(cc_common_h, desc_anchor, desc_added)
 
-    clk_mk = root / "drivers/clk/qcom/Makefile"
-    replace_once(
-        clk_mk,
-        "obj-$(CONFIG_COMMON_CLK_QCOM) += clk-dummy.o\n",
-        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_COMMON_CLK_QCOM) += clk-dummy.o\nendif\n",
-    )
-
     clk_opp_c = root / "drivers/clk/qcom/clk-opp.c"
-    replace_once(
-        clk_opp_c,
-        "#include <linux/of_platform.h>\n",
-        "#include <linux/of_platform.h>\n#include <linux/platform_device.h>\n",
-    )
+    clk_opp_text = clk_opp_c.read_text(encoding="utf-8")
+    clk_opp_old = "#include <linux/of_platform.h>\n"
+    clk_opp_new = "#include <linux/of_platform.h>\n#include <linux/platform_device.h>\n"
+    if clk_opp_new not in clk_opp_text:
+        replace_once(clk_opp_c, clk_opp_old, clk_opp_new)
+
+    # The vendor Lahaina clock controller sources predate the mainline qcom_cc
+    # APIs in 6.18 and are not buildable as-is. Keep all clock providers except
+    # the built-in GCC that is needed for early UART/UFS/SPI clocks out of the
+    # validation image until their interfaces are ported.
+    clk_mk = root / "drivers/clk/qcom/Makefile"
+    clk_text = clk_mk.read_text(encoding="utf-8")
+    lines = clk_text.splitlines(keepends=True)
+    out = []
+    for line in lines:
+        if any(sym in line for sym in (
+            "CONFIG_MSM_DISPCC_LAHAINA", "CONFIG_MSM_CAMCC_LAHAINA",
+            "CONFIG_MSM_GPUCC_LAHAINA", "CONFIG_MSM_VIDEOCC_LAHAINA",
+        )):
+            if "CONFIG_MSM_GCC_LAHAINA" not in line:
+                out.append("# Odin K8 6.18 validation: incompatible legacy clock provider omitted.\n")
+                continue
+        if "obj-$(CONFIG_COMMON_CLK_QCOM) += clk-dummy.o" in line:
+            out.append("# Odin K8 uses the upstream clock reset core; omit legacy clk-dummy.\n")
+            continue
+        out.append(line)
+    new_clk_text = "".join(out)
+    if new_clk_text != clk_text:
+        clk_mk.write_text(new_clk_text, encoding="utf-8", newline="")
 
     # The Xiaomi thermal message helper assumes vendor-only symbols omitted
     # with the legacy display stack; keep it out of the Odin validation build.
     thermal_mk = root / "drivers/thermal/Makefile"
-    replace_once(
-        thermal_mk,
-        "obj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\n",
-        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\nendif\n",
-    )
+    thermal_text = thermal_mk.read_text(encoding="utf-8")
+    thermal_old = "obj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\n"
+    thermal_new = "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_QTI_THERMAL) += mi_thermal_message.o\nendif\n"
+    if thermal_old in thermal_text:
+        thermal_mk.write_text(thermal_text.replace(thermal_old, thermal_new, 1), encoding="utf-8", newline="")
+    elif thermal_new not in thermal_text:
+        raise SystemExit(f"expected QTI thermal object rule in {thermal_mk}")
 
     # Link the Qualcomm GENI early-console registration table. This source is
     # present in the checkout but omitted from its Makefile, so earlycon= on
