@@ -105,7 +105,7 @@ jobs:
              # before UFS and console can initialize on the SM8350.
              ./scripts/config --file out/.config --enable CONFIG_COMMON_CLK_QCOM
              ./scripts/config --file out/.config --enable CONFIG_QCOM_CLK_RPMH
-             ./scripts/config --file out/.config --enable CONFIG_MSM_GCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_SM_GCC_8350
              ./scripts/config --file out/.config --enable CONFIG_MSM_DISPCC_LAHAINA
              ./scripts/config --file out/.config --enable CONFIG_MSM_CAMCC_LAHAINA
              ./scripts/config --file out/.config --enable CONFIG_MSM_VIDEOCC_LAHAINA
@@ -340,9 +340,17 @@ jobs:
               ./scripts/config --file out/.config --enable CONFIG_QGKI
               ./scripts/config --file out/.config --enable CONFIG_SCSI_UFS_QCOM
               ./scripts/config --file out/.config --enable CONFIG_SCSI_UFSHCD_QTI
-              ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
-              ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
-              for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
+               ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
+               ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
+               ./scripts/config --file out/.config --enable CONFIG_COMMON_CLK_QCOM
+               ./scripts/config --file out/.config --enable CONFIG_QCOM_CLK_RPMH
+               ./scripts/config --file out/.config --enable CONFIG_SM_GCC_8350
+               ./scripts/config --file out/.config --disable CONFIG_MSM_GCC_LAHAINA
+               ./scripts/config --file out/.config --disable CONFIG_MSM_DISPCC_LAHAINA
+               ./scripts/config --file out/.config --disable CONFIG_MSM_CAMCC_LAHAINA
+               ./scripts/config --file out/.config --disable CONFIG_MSM_VIDEOCC_LAHAINA
+               ./scripts/config --file out/.config --disable CONFIG_MSM_GPUCC_LAHAINA
+               for sym in CONFIG_RESET_CONTROLLER CONFIG_GENERIC_MSI_IRQ CONFIG_QGKI CONFIG_SCSI CONFIG_SCSI_DMA CONFIG_SCSI_UFSHCD CONFIG_SCSI_UFSHCD_PLATFORM CONFIG_PHY_QCOM_UFS CONFIG_SCSI_UFS_QCOM CONFIG_SCSI_UFSHCD_QTI CONFIG_SCSI_UFS_CRYPTO_QTI; do
               echo "PRE_OLDDEFCONFIG $sym=$(./scripts/config --file out/.config --state "$sym")"
             done
              # Keep final board overrides intact: olddefconfig would discard

@@ -217,6 +217,34 @@ def main(root: Path) -> None:
     if new_clk_text != clk_text:
         clk_mk.write_text(new_clk_text, encoding="utf-8", newline="")
 
+    # Keep qcom-lahaina/ (the vendor-only clock code) out of the 6.18 build;
+    # the board uses the upstream qcom/ clock framework after the GCC alias.
+    root_clk_mk = root / "drivers/clk/Makefile"
+    root_clk_text = root_clk_mk.read_text(encoding="utf-8")
+    root_clk_lines = root_clk_text.splitlines(keepends=True)
+    root_clk_out = []
+    removed_root_clk = False
+    for line in root_clk_lines:
+        if "CONFIG_COMMON_CLK_QCOM" in line and "qcom-lahaina/" in line:
+            root_clk_out.append("# Odin K8 uses upstream qcom clocks, not vendor qcom-lahaina/.\n")
+            removed_root_clk = True
+        else:
+            root_clk_out.append(line)
+    if removed_root_clk:
+        root_clk_mk.write_text("".join(root_clk_out), encoding="utf-8", newline="")
+    elif "Odin K8 uses upstream qcom clocks, not vendor qcom-lahaina/." not in root_clk_text:
+        raise SystemExit(f"expected vendor qcom-lahaina Makefile rule in {root_clk_mk}")
+
+    # Reuse the upstream SM8350 GCC (newer qcom_cc API) for the Lahaina DT
+    # compatible. The vendor Lahaina clock providers in qcom-lahaina/ are
+    # 5.4-only and fail to compile against this 6.18 common clock tree.
+    gcc_sm8350_c = root / "drivers/clk/qcom/gcc-sm8350.c"
+    gcc_text = gcc_sm8350_c.read_text(encoding="utf-8")
+    gcc_old = '\t{ .compatible = "qcom,gcc-sm8350" },\n'
+    gcc_new = '\t{ .compatible = "qcom,gcc-sm8350" },\n\t{ .compatible = "qcom,lahaina-gcc" },\n'
+    if gcc_new not in gcc_text:
+        replace_once(gcc_sm8350_c, gcc_old, gcc_new)
+
     # The Xiaomi thermal message helper assumes vendor-only symbols omitted
     # with the legacy display stack; keep it out of the Odin validation build.
     thermal_mk = root / "drivers/thermal/Makefile"
