@@ -356,12 +356,16 @@ jobs:
                # an early oops; preserve the crash site for UART diagnosis.
                 ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1286807
                  ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1542419
-                 ./scripts/config --file out/.config --enable CONFIG_ARM64_SW_TTBR0_PAN
-                 ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
-                 # Stock kernel is built without BTI kernel instrumentation;
-                 # 6.18 BTI adds an EFI debug-directory PE header extension.
-                 ./scripts/config --file out/.config --disable CONFIG_ARM64_BTI_KERNEL
-                 ./scripts/config --file out/.config --disable CONFIG_PANIC_ON_OOPS
+                ./scripts/config --file out/.config --enable CONFIG_ARM64_SW_TTBR0_PAN
+                ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
+                # Stock kernel is built without BTI kernel instrumentation;
+                # 6.18 BTI adds an EFI debug-directory PE header extension.
+                ./scripts/config --file out/.config --disable CONFIG_ARM64_BTI_KERNEL
+                # Exercise the legacy arm64 Image entry path. UEFI PE handoff
+                # candidates repeatedly reset before reaching start_kernel.
+                ./scripts/config --file out/.config --disable CONFIG_EFI_STUB
+                ./scripts/config --file out/.config --disable CONFIG_EFI
+                ./scripts/config --file out/.config --disable CONFIG_PANIC_ON_OOPS
                ./scripts/config --file out/.config --disable CONFIG_MSM_GCC_LAHAINA
                ./scripts/config --file out/.config --disable CONFIG_MSM_DISPCC_LAHAINA
                ./scripts/config --file out/.config --disable CONFIG_MSM_CAMCC_LAHAINA
