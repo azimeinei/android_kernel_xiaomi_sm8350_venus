@@ -245,6 +245,30 @@ def main(root: Path) -> None:
     if gcc_new not in gcc_text:
         replace_once(gcc_sm8350_c, gcc_old, gcc_new)
 
+    # The mainline display/GPU/video clock providers share SM8350 blocks with
+    # the vendor Lahaina compatible strings used by Odin's DTB.
+    for rel, old, new in (
+        (
+            "drivers/clk/qcom/dispcc-sm8250.c",
+            '\t{ .compatible = "qcom,sm8350-dispcc" },\n',
+            '\t{ .compatible = "qcom,sm8350-dispcc" },\n\t{ .compatible = "qcom,lahaina-dispcc" },\n',
+        ),
+        (
+            "drivers/clk/qcom/gpucc-sm8350.c",
+            '\t{ .compatible = "qcom,sm8350-gpucc" },\n',
+            '\t{ .compatible = "qcom,sm8350-gpucc" },\n\t{ .compatible = "qcom,lahaina-gpucc" },\n',
+        ),
+        (
+            "drivers/clk/qcom/videocc-sm8350.c",
+            '\t{ .compatible = "qcom,sm8350-videocc" },\n',
+            '\t{ .compatible = "qcom,sm8350-videocc" },\n\t{ .compatible = "qcom,lahaina-videocc" },\n',
+        ),
+    ):
+        provider = root / rel
+        provider_text = provider.read_text(encoding="utf-8")
+        if new not in provider_text:
+            replace_once(provider, old, new)
+
     # system_pm.c now updates the PDC wakeup compare value unconditionally;
     # its matching arch-timer MMIO accessor was guarded for Venus only. Odin
     # has the same architectural timer layout and needs that implementation.

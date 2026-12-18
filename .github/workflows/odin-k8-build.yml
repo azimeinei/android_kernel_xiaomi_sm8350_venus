@@ -345,6 +345,9 @@ jobs:
                ./scripts/config --file out/.config --enable CONFIG_COMMON_CLK_QCOM
                ./scripts/config --file out/.config --enable CONFIG_QCOM_CLK_RPMH
                ./scripts/config --file out/.config --enable CONFIG_SM_GCC_8350
+               ./scripts/config --file out/.config --enable CONFIG_SM_DISPCC_8250
+               ./scripts/config --file out/.config --enable CONFIG_SM_GPUCC_8350
+               ./scripts/config --file out/.config --enable CONFIG_SM_VIDEOCC_8350
                ./scripts/config --file out/.config --enable CONFIG_QCOM_LLCC
                ./scripts/config --file out/.config --enable CONFIG_QCOM_LAHAINA_LLCC
                ./scripts/config --file out/.config --enable CONFIG_ARM_QCOM_LPM_CPUIDLE
