@@ -352,6 +352,13 @@ jobs:
                ./scripts/config --file out/.config --enable CONFIG_QCOM_LAHAINA_LLCC
                ./scripts/config --file out/.config --enable CONFIG_ARM_QCOM_LPM_CPUIDLE
                ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_REBOOT_REASON
+               # Match stock ARM64 errata and don't immediately reboot on
+               # an early oops; preserve the crash site for UART diagnosis.
+                ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1286807
+                ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1542419
+                ./scripts/config --file out/.config --enable CONFIG_ARM64_SW_TTBR0_PAN
+                ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
+                ./scripts/config --file out/.config --disable CONFIG_PANIC_ON_OOPS
                ./scripts/config --file out/.config --disable CONFIG_MSM_GCC_LAHAINA
                ./scripts/config --file out/.config --disable CONFIG_MSM_DISPCC_LAHAINA
                ./scripts/config --file out/.config --disable CONFIG_MSM_CAMCC_LAHAINA
