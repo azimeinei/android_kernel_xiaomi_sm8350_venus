@@ -99,8 +99,25 @@ jobs:
            ./scripts/config --file out/.config --enable CONFIG_HWSPINLOCK
            ./scripts/config --file out/.config --enable CONFIG_RESET_CONTROLLER
            ./scripts/config --file out/.config --enable CONFIG_QCOM_SMEM
-           ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
-           ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
+             ./scripts/config --file out/.config --enable CONFIG_QTI_CRYPTO_COMMON
+             ./scripts/config --file out/.config --enable CONFIG_QTI_HW_KEY_MANAGER
+             # Preserve stock Lahaina clock and PMIC/reset drivers required
+             # before UFS and console can initialize on the SM8350.
+             ./scripts/config --file out/.config --enable CONFIG_COMMON_CLK_QCOM
+             ./scripts/config --file out/.config --enable CONFIG_QCOM_CLK_RPMH
+             ./scripts/config --file out/.config --enable CONFIG_MSM_GCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_MSM_DISPCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_MSM_CAMCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_MSM_VIDEOCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_MSM_GPUCC_LAHAINA
+             ./scripts/config --file out/.config --enable CONFIG_SPMI
+             ./scripts/config --file out/.config --enable CONFIG_MFD_SPMI_PMIC
+             ./scripts/config --file out/.config --enable CONFIG_REGULATOR_QCOM_PM8008
+             ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_MSM
+             ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE
+             ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE_DEFAULT
+             ./scripts/config --file out/.config --enable CONFIG_POWER_RESET_QCOM_REBOOT_REASON
+             ./scripts/config --file out/.config --enable CONFIG_I2C_MSM_GENI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
             ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
             ./scripts/config --file out/.config --enable CONFIG_ANDROID_BINDER_IPC
