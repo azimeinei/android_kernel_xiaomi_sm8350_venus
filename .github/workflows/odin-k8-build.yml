@@ -125,8 +125,11 @@ jobs:
                 ./scripts/config --file out/.config --enable CONFIG_QCOM_SMSM
                 ./scripts/config --file out/.config --enable CONFIG_MSM_QMP
                ./scripts/config --file out/.config --enable CONFIG_QCOM_GLINK
-               ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_NATIVE
-               ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_SMEM
+                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_NATIVE
+                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_SMEM
+                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_SPSS
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_GLINK_PKT
+                ./scripts/config --file out/.config --enable CONFIG_QCOM_SMP2P_SLEEPSTATE
                ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_NATIVE
                ./scripts/config --file out/.config --enable CONFIG_SPS
                 ./scripts/config --file out/.config --enable CONFIG_SPS_SUPPORT_NDP_BAM
