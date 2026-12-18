@@ -172,6 +172,20 @@ def main(root: Path) -> None:
         "\telse if (mode == VENUS_SCM_NORETRY && __get_convention() != SMC_CONVENTION_LEGACY)\n\t\tret = qcom_scm_call(dev, &desc, &res);\n",
     )
 
+    # Reintroduce the two regulator fields consumed by downstream Lahaina
+    # clock descriptors; upstream 6.18's qcom_cc_desc dropped them, but the
+    # stock Lahaina providers in this source still initialize them.
+    cc_common_h = root / "drivers/clk/qcom/common.h"
+    cc_text = cc_common_h.read_text(encoding="utf-8")
+    cc_anchor = "struct qcom_reset_map;\nstruct regmap;\n"
+    cc_added = "struct qcom_reset_map;\nstruct clk_vdd_class;\nstruct regmap;\n"
+    if cc_added not in cc_text:
+        replace_once(cc_common_h, cc_anchor, cc_added)
+    desc_anchor = "\tstruct qcom_cc_driver_data *driver_data;\n};\n"
+    desc_added = "\tstruct qcom_cc_driver_data *driver_data;\n\tstruct clk_vdd_class **clk_regulators;\n\tsize_t num_clk_regulators;\n};\n"
+    if desc_added not in cc_common_h.read_text(encoding="utf-8"):
+        replace_once(cc_common_h, desc_anchor, desc_added)
+
     # The Xiaomi thermal message helper assumes vendor-only symbols omitted
     # with the legacy display stack; keep it out of the Odin validation build.
     thermal_mk = root / "drivers/thermal/Makefile"
