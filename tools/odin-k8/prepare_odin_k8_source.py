@@ -186,6 +186,13 @@ def main(root: Path) -> None:
     if desc_added not in cc_common_h.read_text(encoding="utf-8"):
         replace_once(cc_common_h, desc_anchor, desc_added)
 
+    clk_mk = root / "drivers/clk/qcom/Makefile"
+    replace_once(
+        clk_mk,
+        "obj-$(CONFIG_COMMON_CLK_QCOM) += clk-dummy.o\n",
+        "ifneq ($(CONFIG_MACH_XIAOMI_ODIN),y)\nobj-$(CONFIG_COMMON_CLK_QCOM) += clk-dummy.o\nendif\n",
+    )
+
     clk_opp_c = root / "drivers/clk/qcom/clk-opp.c"
     replace_once(
         clk_opp_c,
