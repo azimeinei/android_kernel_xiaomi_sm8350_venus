@@ -186,6 +186,13 @@ def main(root: Path) -> None:
     if desc_added not in cc_common_h.read_text(encoding="utf-8"):
         replace_once(cc_common_h, desc_anchor, desc_added)
 
+    clk_opp_c = root / "drivers/clk/qcom/clk-opp.c"
+    replace_once(
+        clk_opp_c,
+        "#include <linux/of_platform.h>\n",
+        "#include <linux/of_platform.h>\n#include <linux/platform_device.h>\n",
+    )
+
     # The Xiaomi thermal message helper assumes vendor-only symbols omitted
     # with the legacy display stack; keep it out of the Odin validation build.
     thermal_mk = root / "drivers/thermal/Makefile"
