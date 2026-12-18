@@ -127,6 +127,8 @@ jobs:
                 ./scripts/config --file out/.config --enable CONFIG_QCOM_GLINK
                 ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_NATIVE
                 ./scripts/config --file out/.config --enable CONFIG_RPMSG_QCOM_GLINK_SMEM
+                ./scripts/config --file out/.config --enable CONFIG_SPS
+                ./scripts/config --file out/.config --enable CONFIG_SPS_SUPPORT_NDP_BAM
              ./scripts/config --file out/.config --enable CONFIG_I2C_MSM_GENI
            ./scripts/config --file out/.config --enable CONFIG_SERIAL_MSM_GENI
             ./scripts/config --file out/.config --enable CONFIG_SERIAL_CORE_CONSOLE
