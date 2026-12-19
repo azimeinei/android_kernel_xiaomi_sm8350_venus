@@ -372,8 +372,14 @@ jobs:
                # an early oops; preserve the crash site for UART diagnosis.
                 ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1286807
                  ./scripts/config --file out/.config --enable CONFIG_ARM64_ERRATUM_1542419
-                ./scripts/config --file out/.config --enable CONFIG_ARM64_SW_TTBR0_PAN
-                ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
+                 ./scripts/config --file out/.config --enable CONFIG_ARM64_SW_TTBR0_PAN
+                 ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
+                 # Keep ARM64 CPU setup workarounds aligned with the stock
+                 # SM8350 kernel; newer generic errata can touch unsupported
+                 # system registers before the MMU is enabled.
+                 for sym in CONFIG_ARM64_ERRATUM_1319367 CONFIG_ARM64_ERRATUM_1530923 CONFIG_ARM64_ERRATUM_1508412 CONFIG_ARM64_ERRATUM_2051678 CONFIG_ARM64_ERRATUM_2658417 CONFIG_ARM64_ERRATUM_2054223 CONFIG_ARM64_ERRATUM_2067961 CONFIG_ARM64_ERRATUM_2457168 CONFIG_ARM64_ERRATUM_2645198 CONFIG_ARM64_ERRATUM_3821522 CONFIG_ARM64_ERRATUM_2966298 CONFIG_ARM64_ERRATUM_3117295 CONFIG_ARM64_ERRATUM_3194386 CONFIG_ARM64_ERRATUM_4311569 CONFIG_ARM64_ERRATUM_4193714; do
+                   ./scripts/config --file out/.config --disable "$sym"
+                 done
                 # Stock kernel is built without BTI kernel instrumentation;
                 # 6.18 BTI adds an EFI debug-directory PE header extension.
                  ./scripts/config --file out/.config --disable CONFIG_ARM64_BTI_KERNEL
