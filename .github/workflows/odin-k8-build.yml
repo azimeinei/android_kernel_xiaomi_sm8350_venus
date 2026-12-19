@@ -376,7 +376,12 @@ jobs:
                 ./scripts/config --file out/.config --enable CONFIG_CRYPTO_AES_ARM64
                 # Stock kernel is built without BTI kernel instrumentation;
                 # 6.18 BTI adds an EFI debug-directory PE header extension.
-                ./scripts/config --file out/.config --disable CONFIG_ARM64_BTI_KERNEL
+                 ./scripts/config --file out/.config --disable CONFIG_ARM64_BTI_KERNEL
+                 # Stock 5.4 does not sign kernel return addresses and does
+                 # not enable MTE in the kernel; keep early CPU setup ABI
+                 # aligned with the vendor image.
+                 ./scripts/config --file out/.config --disable CONFIG_ARM64_PTR_AUTH_KERNEL
+                 ./scripts/config --file out/.config --disable CONFIG_ARM64_MTE
                  # This device's bootloader advertises kernel:uefi. Keep UEFI
                  # PE entry enabled while matching the stock, non-BTI header.
                  ./scripts/config --file out/.config --enable CONFIG_EFI
